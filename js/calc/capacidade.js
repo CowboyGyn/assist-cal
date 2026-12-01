@@ -1,6 +1,6 @@
 // Capacidade de suporte e dias de ocupação a partir da forragem colhida em quadrados de 1 m².
 // Funções puras, sem interface.
-import { consumoLactacaoKg, LEITE_PADRAO_KG } from "./nasem.js";
+import { consumoLactacaoKg, consumoVacaSecaPct, consumoNovilhaKg, LEITE_PADRAO_KG, PESO_ADULTO_PADRAO } from "./nasem.js";
 
 export const KG_UA = 450;
 export const CONSUMO_UA_PCT = 2.5;
@@ -18,14 +18,15 @@ export const CORTES = {
 
 // Consumo em % do peso vivo. SBW = peso vivo × 0,96, como na NASEM (2016).
 // Matrizes: pasto de TDN moderado (52-59%), 2,2% e 2,5% do SBW; recria: NEma de 1,1 Mcal/kg,
-// 2,48% do SBW. Vacas secas: NASEM (2021) a mais de 3 semanas do parto, com 65% de FDN.
-// Vaca em lactação sai da equação, pela produção. Touros, novilhas, bezerros ao pé e
-// equinos não têm valor confirmado na NASEM: ficam como referência de campo.
+// 2,48% do SBW. Leite pela NASEM (2021): vaca em lactação pela Equação 2-1 (pela produção),
+// vaca seca pela Equação 12-1 com o FDN do pasto (acima de 55%, a equação usa 55%) e novilhas
+// e bezerras pela Equação 2-3 (pelo peso da vaca adulta). Touros, bezerros ao pé e equinos não
+// têm valor confirmado na NASEM: ficam como referência de campo.
 export const CATEGORIAS = {
   "vacas-lactacao": { nome: "Vacas em lactação", grupo: "Leite", pesoKg: 500 },
-  "vacas-secas": { nome: "Vacas secas", grupo: "Leite", pesoKg: 500, consumoPct: 1.7 },
-  "novilhas-leite": { nome: "Novilhas (leite)", grupo: "Leite", pesoKg: 330, consumoPct: 2.4 },
-  bezerras: { nome: "Bezerras desaleitadas", grupo: "Leite", pesoKg: 120, consumoPct: 3.1 },
+  "vacas-secas": { nome: "Vacas secas", grupo: "Leite", pesoKg: 500 },
+  "novilhas-leite": { nome: "Novilhas (leite)", grupo: "Leite", pesoKg: 330 },
+  bezerras: { nome: "Bezerras desaleitadas", grupo: "Leite", pesoKg: 120 },
   "matrizes-secas": { nome: "Matrizes solteiras ou gestantes", grupo: "Corte", pesoKg: 450, consumoPct: 2.1 },
   "matrizes-paridas": { nome: "Matrizes paridas", grupo: "Corte", pesoKg: 450, consumoPct: 2.4 },
   touros: { nome: "Touros", grupo: "Corte", pesoKg: 700, consumoPct: 2.1 },
@@ -44,12 +45,23 @@ export const capacidadeFdnPadrao = (tipo) => CAPACIDADE_FDN[CATEGORIAS[tipo].gru
 // NASEM (2021), Equação 2-1, só com dados do animal, para vaca multípara (em nasem.js).
 export { consumoLactacaoKg, LEITE_PADRAO_KG };
 
-// Percentual sugerido para a categoria, com o peso e o leite informados.
-export function consumoReferenciaPct(tipo, pesoKg, leiteKg) {
+// Percentual sugerido para a categoria, com o peso e o leite informados. fdnPct (do pasto) vale
+// para vacas secas; pesoAdultoKg (peso das vacas em lactação), para novilhas e bezerras.
+export function consumoReferenciaPct(tipo, pesoKg, leiteKg, { fdnPct, pesoAdultoKg } = {}) {
   const categoria = CATEGORIAS[tipo];
   const peso = pesoKg ?? categoria.pesoKg;
-  if (tipo !== "vacas-lactacao") return categoria.consumoPct;
-  return (consumoLactacaoKg(peso, leiteKg ?? LEITE_PADRAO_KG) / peso) * 100;
+  if (tipo === "vacas-lactacao") return (consumoLactacaoKg(peso, leiteKg ?? LEITE_PADRAO_KG) / peso) * 100;
+  if (tipo === "vacas-secas") return consumoVacaSecaPct(fdnPct ?? FDN_PADRAO);
+  if (tipo === "novilhas-leite" || tipo === "bezerras") {
+    return (consumoNovilhaKg(peso, pesoAdultoKg ?? PESO_ADULTO_PADRAO) / peso) * 100;
+  }
+  return categoria.consumoPct;
+}
+
+// Peso da vaca adulta para a Equação 2-3: o das vacas em lactação do lote, se houver.
+export function pesoAdultoDosLotes(lotes) {
+  const vacas = lotes.find((l) => l.tipo === "vacas-lactacao");
+  return positivo(vacas?.pesoKg) ? vacas.pesoKg : PESO_ADULTO_PADRAO;
 }
 
 const M2_POR_HA = 10000;
@@ -82,7 +94,7 @@ function definirMs({ msPct, pesoUmidoG, pesoSecoG }) {
 }
 
 // O pasto é o menor valor entre o limite pelo FDN e o consumo total sem o concentrado.
-function calcularLote(l, fdnPct) {
+function calcularLote(l, fdnPct, pesoAdultoKg) {
   const categoria = CATEGORIAS[l.tipo];
   if (!categoria) throw new Error("Escolha a categoria dos animais.");
   const pesoKg = l.pesoKg ?? categoria.pesoKg;
@@ -93,7 +105,7 @@ function calcularLote(l, fdnPct) {
   if (!positivo(pesoKg)) throw new Error(`Informe o peso de ${nome}.`);
   const leiteKg = l.tipo === "vacas-lactacao" ? l.leiteKg ?? LEITE_PADRAO_KG : null;
   if (leiteKg !== null && !(Number.isFinite(leiteKg) && leiteKg >= 0)) throw new Error("Informe o leite por vaca.");
-  const consumoPct = l.consumoPct ?? consumoReferenciaPct(l.tipo, pesoKg, leiteKg);
+  const consumoPct = l.consumoPct ?? consumoReferenciaPct(l.tipo, pesoKg, leiteKg, { fdnPct, pesoAdultoKg });
   if (!positivo(consumoPct)) throw new Error(`Informe o consumo de ${nome}.`);
   if (!positivo(capacidadeFdnPct)) throw new Error(`Informe a capacidade de FDN de ${nome}.`);
   if (!Number.isFinite(concentradoKg) || concentradoKg < 0) throw new Error(`Informe o concentrado de ${nome}.`);
@@ -153,7 +165,8 @@ export function calcularCapacidade({
   const utilKgHa = msKgHa * (aproveitamento / 100);
   const utilPiqueteKg = utilKgHa * areaHa;
 
-  const calculados = lotes.map((l) => calcularLote(l, fdn));
+  const pesoAdultoKg = pesoAdultoDosLotes(lotes);
+  const calculados = lotes.map((l) => calcularLote(l, fdn, pesoAdultoKg));
   const consumoDiaKg = calculados.reduce((s, l) => s + l.consumoDiaKg, 0);
   const diasOcupacao = calculados.length ? utilPiqueteKg / consumoDiaKg : null;
   const ocupacaoBase = diasOcupacao ?? ocupacaoPlanejada;
@@ -177,6 +190,7 @@ export function calcularCapacidade({
     msPiqueteKg: msKgHa * areaHa,
     utilPiqueteKg,
     lotes: calculados,
+    pesoAdultoKg,
     uaLote: calculados.reduce((s, l) => s + l.ua, 0),
     consumoDiaKg,
     diasOcupacao,

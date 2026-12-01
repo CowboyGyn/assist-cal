@@ -2,6 +2,7 @@
 import {
   calcularCapacidade,
   consumoReferenciaPct,
+  pesoAdultoDosLotes,
   capacidadeFdnPadrao,
   CATEGORIAS,
   CORTES,
@@ -81,7 +82,21 @@ function opcoesCategorias() {
   return [...grupos.values()];
 }
 
-function atualizarLote(item) {
+// Referência das vacas secas usa o FDN do pasto; a de novilhas e bezerras, o peso das vacas em lactação.
+function contextoReferencia() {
+  const fdn = numero(form.elements.fdnPct.value);
+  return {
+    fdnPct: fdn > 0 && fdn <= 100 ? fdn : FDN_PADRAO,
+    pesoAdultoKg: pesoAdultoDosLotes(lerLotes().map((l) => ({ tipo: l.tipo, pesoKg: numero(l.pesoKg) }))),
+  };
+}
+
+function atualizarLotes() {
+  const contexto = contextoReferencia();
+  for (const item of listaLotes.children) atualizarLote(item, contexto);
+}
+
+function atualizarLote(item, contexto = contextoReferencia()) {
   const tipo = item.querySelector('[data-campo="tipo"]').value;
   const c = CATEGORIAS[tipo];
   const campo = (nome) => item.querySelector(`[data-campo="${nome}"]`);
@@ -89,7 +104,7 @@ function atualizarLote(item) {
   campo("capacidadeFdnPct").placeholder = fmt(capacidadeFdnPadrao(tipo), 2);
   campo("leiteKg").closest(".campo").hidden = tipo !== "vacas-lactacao";
   const peso = numero(campo("pesoKg").value);
-  const pct = consumoReferenciaPct(tipo, peso > 0 ? peso : null, numero(campo("leiteKg").value));
+  const pct = consumoReferenciaPct(tipo, peso > 0 ? peso : null, numero(campo("leiteKg").value), contexto);
   campo("consumoPct").placeholder = fmt(pct, 1);
 }
 
@@ -101,10 +116,14 @@ function novoLote(dados = {}) {
     if (v !== undefined && v !== null) item.querySelector(`[data-campo="${n}"]`).value = v;
   }
   item.querySelector('[data-campo="leiteKg"]').placeholder = LEITE_PADRAO_KG;
-  item.addEventListener("input", () => atualizarLote(item));
-  item.querySelector(".remover").addEventListener("click", () => item.remove());
+  item.addEventListener("input", atualizarLotes);
+  item.addEventListener("change", atualizarLotes);
+  item.querySelector(".remover").addEventListener("click", () => {
+    item.remove();
+    atualizarLotes();
+  });
   listaLotes.append(item);
-  atualizarLote(item);
+  atualizarLotes();
   return item;
 }
 
@@ -168,6 +187,7 @@ function restaurar() {
 form.addEventListener("change", (e) => {
   if (e.target.name === "corte") atualizarAproveitamento();
 });
+form.elements.fdnPct.addEventListener("input", atualizarLotes);
 
 // ---------- Cálculo ----------
 
@@ -358,6 +378,10 @@ function renderizarPremissas(r, piquete) {
       l.nome,
       `${fmt(l.animais)} animais · ${fmt(l.pesoKg)} kg${l.leiteKg === null ? "" : ` · ${fmt(l.leiteKg, 1)} kg de leite/dia`} · consumo total de ${fmt(l.consumoPct, 1)}% do peso · concentrado de ${fmt(l.concentradoKg, 1)} kg MS · capacidade de FDN de ${fmt(l.capacidadeFdnPct, 2)}% do peso`,
     ]),
+    ["Consumo de referência", "NASEM (2021) no leite: vacas em lactação pela Equação 2-1 (multípara, ECC 3, 150 DEL), "
+      + "vacas secas pela Equação 12-1 (a mais de 3 semanas do parto, com o FDN do pasto, no máximo 55%), "
+      + `novilhas e bezerras pela Equação 2-3 (vaca adulta de ${fmt(r.pesoAdultoKg)} kg). Corte: NASEM de corte (2016), `
+      + "com peso em jejum de 96% do peso vivo; touros, bezerros ao pé, equinos e outra são referência de campo."],
   ];
   return premissasRelatorio(linhas);
 }

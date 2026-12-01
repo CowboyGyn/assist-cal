@@ -137,3 +137,20 @@ test("recusa dados inválidos", () => {
   assert.throws(() => calcularCapacidade({ ...base, lotes: [{ tipo: "recria", animais: 5, capacidadeFdnPct: 0 }] }), /FDN/);
   assert.throws(() => calcularCapacidade({ ...base, lotes: [{ tipo: "x", animais: 5 }] }), /categoria/);
 });
+
+test("leite pela NASEM 2021: vacas secas pelo FDN do pasto e novilhas pela vaca adulta", () => {
+  // Eq. 12-1: FDN acima de 55% entra como 55% → 2,25 − 0,0084 × 55 = 1,79% do peso.
+  perto(consumoReferenciaPct("vacas-secas", 500, null), 1.79, 0.01);
+  perto(consumoReferenciaPct("vacas-secas", 500, null, { fdnPct: 50 }), 1.83, 0.01);
+  // Eq. 2-3 com vaca adulta de 500 kg: novilha de 330 kg = 2,13%; bezerra de 120 kg = 2,83%.
+  perto(consumoReferenciaPct("novilhas-leite", 330, null), 2.13, 0.01);
+  perto(consumoReferenciaPct("bezerras", 120, null), 2.83, 0.01);
+  // O peso das vacas em lactação do lote vira o peso adulto.
+  const r = calcularCapacidade({
+    ...base,
+    lotes: [{ tipo: "vacas-lactacao", animais: 10, pesoKg: 600 }, { tipo: "novilhas-leite", animais: 5 }],
+  });
+  assert.equal(r.pesoAdultoKg, 600);
+  perto(r.lotes[1].consumoPct, consumoReferenciaPct("novilhas-leite", 330, null, { pesoAdultoKg: 600 }), 1e-9);
+  assert.equal(calcularCapacidade({ ...base, lotes: [{ tipo: "bezerras", animais: 3 }] }).pesoAdultoKg, 500);
+});
