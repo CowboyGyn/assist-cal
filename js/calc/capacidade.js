@@ -1,5 +1,6 @@
 // Capacidade de suporte e dias de ocupação a partir da forragem colhida em quadrados de 1 m².
 // Funções puras, sem interface.
+import { consumoLactacaoKg, LEITE_PADRAO_KG } from "./nasem.js";
 
 export const KG_UA = 450;
 export const CONSUMO_UA_PCT = 2.5;
@@ -40,16 +41,8 @@ export const CATEGORIAS = {
 const CAPACIDADE_FDN = { Leite: 1.1, Corte: 1.3, Outros: 1.3 };
 export const capacidadeFdnPadrao = (tipo) => CAPACIDADE_FDN[CATEGORIAS[tipo].grupo];
 
-export const LEITE_PADRAO_KG = 15;
-const ENERGIA_LEITE = 0.74; // Mcal/kg, leite com cerca de 4% de gordura
-const ECC_VACA = 3;
-const DEL_VACA = 150;
-
-// NASEM (2021), equação só com dados do animal, para vaca multípara.
-export function consumoLactacaoKg(pesoKg, leiteKg) {
-  const leiteEnergia = leiteKg * ENERGIA_LEITE;
-  return (9.4 + 0.305 * leiteEnergia + 0.022 * pesoKg - 2.559 * ECC_VACA) * (1 - 0.348 * Math.exp(-0.053 * DEL_VACA));
-}
+// NASEM (2021), Equação 2-1, só com dados do animal, para vaca multípara (em nasem.js).
+export { consumoLactacaoKg, LEITE_PADRAO_KG };
 
 // Percentual sugerido para a categoria, com o peso e o leite informados.
 export function consumoReferenciaPct(tipo, pesoKg, leiteKg) {

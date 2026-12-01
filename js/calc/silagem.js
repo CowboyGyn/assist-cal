@@ -1,6 +1,7 @@
 // Estoque de silagem: quanto há no silo e por quantos dias dura com o consumo do rebanho.
 // Funções puras, sem interface.
-import { CATEGORIAS, VOLUMOSOS, kgVolumosoPadrao } from "./volumoso.js";
+import { CATEGORIAS, VOLUMOSOS, kgVolumosoPadrao, pesoAdultoDosLotes } from "./volumoso.js";
+import { LEITE_PADRAO_KG } from "./nasem.js";
 
 export { CATEGORIAS };
 
@@ -13,7 +14,8 @@ export const PERDAS_PADRAO = 10; // silo já fechado: topo, laterais e retirada 
 export const AVANCO_MINIMO_CM = 25; // retirada mínima do painel por dia, para não estragar
 
 // Silagem por animal (kg de matéria natural/dia) se toda a parte volumosa da dieta for silagem.
-export const kgSilagemPadrao = (tipo, pesoKg, msPct) => kgVolumosoPadrao(tipo, pesoKg) / (msPct / 100);
+// opcoes: { leiteKg, pesoAdultoKg }, como no Volumoso (consumo pela NASEM 2021).
+export const kgSilagemPadrao = (tipo, pesoKg, msPct, opcoes) => kgVolumosoPadrao(tipo, pesoKg, opcoes) / (msPct / 100);
 
 const positivo = (v) => Number.isFinite(v) && v > 0;
 
@@ -35,27 +37,32 @@ function calcularEstoque({ modoEstoque, comprimentoM, larguraTopoM, larguraBaseM
   return { estoqueT: (volumeM3 * densidade) / 1000, volumeM3, painelM2, larguraBaseM: base };
 }
 
-function calcularLote(l, msPct) {
+function calcularLote(l, msPct, pesoAdultoKg) {
   const categoria = CATEGORIAS[l.tipo];
   if (!categoria) throw new Error("Escolha a categoria dos animais.");
   const nome = categoria.nome.toLowerCase();
   if (!positivo(l.animais)) throw new Error(`Informe o número de animais de ${nome}.`);
   const pesoKg = l.pesoKg ?? categoria.pesoKg;
   if (!positivo(pesoKg)) throw new Error(`Informe o peso de ${nome}.`);
-  const kgAnimal = l.kgAnimal ?? kgSilagemPadrao(l.tipo, pesoKg, msPct);
+  const leiteKg = l.tipo === "vacas-lactacao" ? l.leiteKg ?? LEITE_PADRAO_KG : null;
+  if (leiteKg !== null && !(Number.isFinite(leiteKg) && leiteKg >= 0 && leiteKg <= 80)) {
+    throw new Error("Informe o leite por vaca de 0 a 80 kg.");
+  }
+  const kgAnimal = l.kgAnimal ?? kgSilagemPadrao(l.tipo, pesoKg, msPct, { leiteKg, pesoAdultoKg });
   if (!positivo(kgAnimal)) throw new Error(`Informe a silagem por animal de ${nome}.`);
   return {
     tipo: l.tipo,
     nome: categoria.nome,
     animais: l.animais,
     pesoKg,
+    leiteKg,
     kgAnimal,
     referencia: l.kgAnimal === null || l.kgAnimal === undefined,
     kgDia: kgAnimal * l.animais,
   };
 }
 
-// lotes: [{ tipo, animais, pesoKg, kgAnimal }]. Consumo sempre em kg de matéria natural fornecida.
+// lotes: [{ tipo, animais, pesoKg, leiteKg, kgAnimal }]. Consumo sempre em kg de matéria natural fornecida.
 export function calcularSilagem({
   silagem = "silagem-milho",
   modoEstoque = "medidas",
@@ -84,10 +91,12 @@ export function calcularSilagem({
   const aproveitavelT = estoque.estoqueT * (1 - perdas / 100);
 
   let calculados = [];
+  let pesoAdultoKg = null;
   let consumo;
   if (modoConsumo === "animais") {
     if (!lotes.length) throw new Error("Informe ao menos uma categoria com animais.");
-    calculados = lotes.map((l) => calcularLote(l, ms));
+    pesoAdultoKg = pesoAdultoDosLotes(lotes);
+    calculados = lotes.map((l) => calcularLote(l, ms, pesoAdultoKg));
     consumo = calculados.reduce((s, l) => s + l.kgDia, 0);
   } else if (modoConsumo === "total") {
     if (!positivo(consumoKgDia)) throw new Error("Informe quantos kg de silagem são fornecidos por dia.");
@@ -134,6 +143,7 @@ export function calcularSilagem({
     aproveitavelT,
     modoConsumo,
     lotes: calculados,
+    pesoAdultoKg,
     animais: calculados.reduce((s, l) => s + l.animais, 0),
     consumoKgDia: consumo,
     consumoMsKgDia: consumo * (ms / 100),

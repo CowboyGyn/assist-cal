@@ -1,5 +1,13 @@
 // Planejamento de volumoso para a seca: demanda do rebanho, mistura de volumosos,
 // área a plantar, estoque, custo, silo e consumo mês a mês. Funções puras, sem interface.
+import {
+  consumoLactacaoKg,
+  consumoVacaSecaPct,
+  consumoNovilhaKg,
+  LEITE_PADRAO_KG,
+  PESO_ADULTO_PADRAO,
+  FDN_DIETA_SECA,
+} from "./nasem.js";
 
 export const NOMES_MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho",
   "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
@@ -7,16 +15,20 @@ const DIAS_MES = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 export const SECA_PADRAO = { mesInicio: 4, dias: 210 }; // a partir de 1º de maio
 
-// Categorias: peso vivo (kg), consumo de MS (% do PV) e parte do consumo que é volumoso (%).
+// Categorias: peso vivo (kg), consumo de MS e parte do consumo que é volumoso (%).
+// Leite: consumo pela NASEM (2021) — lactação pela Equação 2-1 (com o leite por vaca), secas pela
+// Equação 12-1 com 50% de FDN e novilhas e bezerras pela Equação 2-3 (com o peso da vaca adulta).
+// Corte: % do peso vivo, os mesmos da Capacidade de suporte (NASEM corte de 2016, por fontes
+// secundárias; touros sem valor confirmado). A parte volumosa é premissa de manejo.
 export const CATEGORIAS = {
-  "vacas-lactacao": { nome: "Vacas em lactação", grupo: "Leite", pesoKg: 500, consumoPct: 3.0, volumosoPct: 60 },
-  "vacas-secas": { nome: "Vacas secas", grupo: "Leite", pesoKg: 500, consumoPct: 2.0, volumosoPct: 85 },
-  "novilhas-leite": { nome: "Novilhas (leite)", grupo: "Leite", pesoKg: 330, consumoPct: 2.4, volumosoPct: 85 },
-  bezerras: { nome: "Bezerras desaleitadas", grupo: "Leite", pesoKg: 120, consumoPct: 2.6, volumosoPct: 50 },
-  matrizes: { nome: "Matrizes (corte)", grupo: "Corte", pesoKg: 450, consumoPct: 2.0, volumosoPct: 95 },
-  touros: { nome: "Touros", grupo: "Corte", pesoKg: 700, consumoPct: 1.8, volumosoPct: 95 },
-  recria: { nome: "Recria (corte)", grupo: "Corte", pesoKg: 250, consumoPct: 2.3, volumosoPct: 85 },
-  engorda: { nome: "Engorda / terminação", grupo: "Corte", pesoKg: 420, consumoPct: 2.3, volumosoPct: 60 },
+  "vacas-lactacao": { nome: "Vacas em lactação", grupo: "Leite", pesoKg: 500, nasem: "lactacao", volumosoPct: 60 },
+  "vacas-secas": { nome: "Vacas secas", grupo: "Leite", pesoKg: 500, nasem: "seca", volumosoPct: 85 },
+  "novilhas-leite": { nome: "Novilhas (leite)", grupo: "Leite", pesoKg: 330, nasem: "novilha", volumosoPct: 85 },
+  bezerras: { nome: "Bezerras desaleitadas", grupo: "Leite", pesoKg: 120, nasem: "novilha", volumosoPct: 50 },
+  matrizes: { nome: "Matrizes (corte)", grupo: "Corte", pesoKg: 450, consumoPct: 2.1, volumosoPct: 95 },
+  touros: { nome: "Touros", grupo: "Corte", pesoKg: 700, consumoPct: 2.1, volumosoPct: 95 },
+  recria: { nome: "Recria (corte)", grupo: "Corte", pesoKg: 250, consumoPct: 2.4, volumosoPct: 85 },
+  engorda: { nome: "Engorda / terminação", grupo: "Corte", pesoKg: 420, consumoPct: 2.4, volumosoPct: 60 },
   "bezerros-pe": { nome: "Bezerros ao pé", grupo: "Corte", pesoKg: 120, consumoPct: 1.0, volumosoPct: 100 },
   equinos: { nome: "Equinos", grupo: "Outros", pesoKg: 400, consumoPct: 2.0, volumosoPct: 100 },
   outra: { nome: "Outra categoria", grupo: "Outros", pesoKg: 300, consumoPct: 2.2, volumosoPct: 80 },
@@ -36,10 +48,33 @@ export const VOLUMOSOS = {
 
 const FATIA_DIARIA_M = 0.25; // retirada mínima do painel do silo por dia, para não estragar
 
-export const kgVolumosoPadrao = (tipo, pesoKg) => {
+// Consumo total de MS (kg/dia). leiteKg vale para vacas em lactação; pesoAdultoKg, para novilhas e bezerras.
+export function consumoMSKg(tipo, pesoKg, { leiteKg, pesoAdultoKg } = {}) {
   const c = CATEGORIAS[tipo];
-  return pesoKg * (c.consumoPct / 100) * (c.volumosoPct / 100);
-};
+  if (c.nasem === "lactacao") return consumoLactacaoKg(pesoKg, vazio(leiteKg) ? LEITE_PADRAO_KG : leiteKg);
+  if (c.nasem === "seca") return pesoKg * (consumoVacaSecaPct(FDN_DIETA_SECA) / 100);
+  if (c.nasem === "novilha") return consumoNovilhaKg(pesoKg, vazio(pesoAdultoKg) ? PESO_ADULTO_PADRAO : pesoAdultoKg);
+  return pesoKg * (c.consumoPct / 100);
+}
+
+export const kgVolumosoPadrao = (tipo, pesoKg, opcoes) => consumoMSKg(tipo, pesoKg, opcoes) * (CATEGORIAS[tipo].volumosoPct / 100);
+
+// Texto das premissas sobre a origem do consumo de referência (Volumoso e Estoque de silagem).
+export function textoConsumoReferencia(pesoAdultoKg) {
+  const peso = String(Math.round(pesoAdultoKg ?? PESO_ADULTO_PADRAO));
+  return "NASEM (2021) no leite: vacas em lactação pela Equação 2-1 (multípara, ECC 3, 150 DEL), "
+    + `vacas secas pela Equação 12-1 (a mais de 3 semanas do parto, ${FDN_DIETA_SECA}% de FDN na dieta), `
+    + `novilhas e bezerras pela Equação 2-3 (vaca adulta de ${peso} kg). Corte: % do peso vivo da `
+    + "NASEM de corte (2016), por fontes secundárias; touros, bezerros ao pé, equinos e outra são referência de campo. "
+    + "A parte volumosa da dieta é premissa de manejo.";
+}
+
+// Peso da vaca adulta para a Equação 2-3: o das vacas em lactação do rebanho, se houver.
+export function pesoAdultoDosLotes(lotes) {
+  const vacas = lotes.find((l) => l.tipo === "vacas-lactacao");
+  if (!vacas) return PESO_ADULTO_PADRAO;
+  return vazio(vacas.pesoKg) || !(vacas.pesoKg > 0) ? CATEGORIAS["vacas-lactacao"].pesoKg : vacas.pesoKg;
+}
 
 // Meses da seca a partir do dia 1º do mês de início; o último mês entra só com os dias que faltam.
 export function mesesDaSeca(mesInicio, dias) {
@@ -84,6 +119,7 @@ export function calcularVolumosoSeca({ mesInicio = SECA_PADRAO.mesInicio, diasSe
 
   // ---------- Demanda do rebanho ----------
   const categorias = [];
+  const pesoAdultoKg = pesoAdultoDosLotes(lotes);
   for (const l of lotes) {
     if (!CATEGORIAS[l.tipo]) throw new Error("Categoria do rebanho inválida.");
     const nome = CATEGORIAS[l.tipo].nome;
@@ -91,13 +127,18 @@ export function calcularVolumosoSeca({ mesInicio = SECA_PADRAO.mesInicio, diasSe
     exigirNumero(l.animais, `${nome}: animais`, 0, 100000);
     const pesoKg = vazio(l.pesoKg) ? CATEGORIAS[l.tipo].pesoKg : l.pesoKg;
     exigirNumero(pesoKg, `${nome}: peso`, 20, 1500);
-    const kgMSDia = vazio(l.kgMSDia) ? kgVolumosoPadrao(l.tipo, pesoKg) : l.kgMSDia;
+    const leiteKg = l.tipo === "vacas-lactacao" ? (vazio(l.leiteKg) ? LEITE_PADRAO_KG : l.leiteKg) : null;
+    if (leiteKg !== null) exigirNumero(leiteKg, `${nome}: leite por vaca`, 0, 80);
+    const referencia = vazio(l.kgMSDia);
+    const kgMSDia = referencia ? kgVolumosoPadrao(l.tipo, pesoKg, { leiteKg, pesoAdultoKg }) : l.kgMSDia;
     exigirNumero(kgMSDia, `${nome}: volumoso por animal`, 0, 40);
     categorias.push({
       tipo: l.tipo,
       nome,
       animais: l.animais,
       pesoKg,
+      leiteKg,
+      referencia,
       kgMSDia,
       tMSSeca: (l.animais * kgMSDia * dias) / 1000,
     });
@@ -224,6 +265,7 @@ export function calcularVolumosoSeca({ mesInicio = SECA_PADRAO.mesInicio, diasSe
     custoTotal,
     custoFalta: itens.reduce((s, v) => s + v.custoFalta, 0),
     custoAnimalDia: custoTotal / (animais * dias),
+    pesoAdultoKg,
   };
 }
 

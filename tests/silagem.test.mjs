@@ -48,8 +48,9 @@ test("consumo pelos animais: soma das categorias e referência pela MS da silage
       { tipo: "novilhas-leite", animais: 10 },
     ],
   });
-  const novilha = kgSilagemPadrao("novilhas-leite", 330, 33);
-  perto(novilha, (330 * 0.024 * 0.85) / 0.33);
+  // NASEM Eq. 2-3 com a vaca adulta de 500 kg (vacas em lactação sem peso informado): 7,02 kg MS × 85%.
+  const novilha = kgSilagemPadrao("novilhas-leite", 330, 33, { pesoAdultoKg: 500 });
+  perto(novilha, (0.022 * 500 * (1 - Math.exp(-1.54 * 0.66)) * 0.85) / 0.33);
   perto(r.lotes[1].kgAnimal, novilha);
   assert.equal(r.lotes[1].referencia, true);
   perto(r.consumoKgDia, 1000 + 10 * novilha);
@@ -77,4 +78,14 @@ test("recusa dados inválidos", () => {
   assert.throws(() => calcularSilagem({ ...medidas, consumoKgDia: 1, perdasPct: 100 }), /perdas/);
   assert.throws(() => calcularSilagem({ ...medidas, consumoKgDia: 1, diasNecessarios: 0 }), /durar/);
   assert.throws(() => calcularSilagem({ ...medidas, silagem: "feno", consumoKgDia: 1 }), /silagem/);
+});
+
+test("leite por vaca muda a silagem de referência das vacas em lactação", () => {
+  const base = { ...medidas, modoConsumo: "animais" };
+  const r15 = calcularSilagem({ ...base, lotes: [{ tipo: "vacas-lactacao", animais: 10 }] });
+  const r25 = calcularSilagem({ ...base, lotes: [{ tipo: "vacas-lactacao", animais: 10, leiteKg: 25 }] });
+  assert.equal(r15.lotes[0].leiteKg, 15);
+  assert.ok(r25.lotes[0].kgAnimal > r15.lotes[0].kgAnimal);
+  assert.equal(r15.pesoAdultoKg, 500);
+  assert.throws(() => calcularSilagem({ ...base, lotes: [{ tipo: "vacas-lactacao", animais: 10, leiteKg: -1 }] }), /leite por vaca/);
 });

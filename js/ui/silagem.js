@@ -1,5 +1,7 @@
 // Módulo "Estoque de silagem": quanto há no silo e por quantos dias dura.
 import { calcularSilagem, kgSilagemPadrao, SILAGENS, CATEGORIAS, PERDAS_PADRAO, AVANCO_MINIMO_CM } from "../calc/silagem.js";
+import { pesoAdultoDosLotes, textoConsumoReferencia } from "../calc/volumoso.js";
+import { LEITE_PADRAO_KG } from "../calc/nasem.js";
 import {
   $,
   fmt,
@@ -17,7 +19,7 @@ import {
 const CHAVE_STORAGE = "ateg-cal:silagem";
 const CAMPOS_GERAIS = ["fazenda", "silo", "silagem", "comprimentoM", "alturaM", "larguraTopoM", "larguraBaseM", "estoqueT",
   "densidade", "msPct", "perdasPct", "consumoKgDia", "diasNecessarios"];
-const CAMPOS_LOTE = ["tipo", "animais", "pesoKg", "kgAnimal"];
+const CAMPOS_LOTE = ["tipo", "animais", "pesoKg", "leiteKg", "kgAnimal"];
 const MODOS = { modoEstoque: ["medidas", "toneladas"], modoConsumo: ["total", "animais"] };
 
 const form = $("formSilagem");
@@ -49,13 +51,28 @@ function opcoesCategorias() {
   return [...grupos.values()];
 }
 
-function atualizarLote(item) {
-  const tipo = item.querySelector('[data-campo="tipo"]').value;
-  const campoPeso = item.querySelector('[data-campo="pesoKg"]');
-  campoPeso.placeholder = CATEGORIAS[tipo].pesoKg;
-  const peso = numero(campoPeso.value);
-  const kg = kgSilagemPadrao(tipo, peso > 0 ? peso : CATEGORIAS[tipo].pesoKg, msAtual());
-  item.querySelector('[data-campo="kgAnimal"]').placeholder = fmt(kg, 1);
+// Peso da vaca adulta (Equação 2-3 das novilhas e bezerras): o das vacas em lactação da lista.
+const pesoAdultoAtual = () =>
+  pesoAdultoDosLotes(lerLotes().map((l) => ({ tipo: l.tipo, pesoKg: numero(l.pesoKg) })));
+
+function atualizarLote(item, pesoAdultoKg = pesoAdultoAtual()) {
+  const campo = (n) => item.querySelector(`[data-campo="${n}"]`);
+  const tipo = campo("tipo").value;
+  const lactacao = tipo === "vacas-lactacao";
+  campo("leiteKg").closest(".campo").hidden = !lactacao;
+  campo("leiteKg").placeholder = LEITE_PADRAO_KG;
+  campo("pesoKg").placeholder = CATEGORIAS[tipo].pesoKg;
+  const peso = numero(campo("pesoKg").value);
+  const leite = lactacao ? numero(campo("leiteKg").value) : null;
+  const kg = kgSilagemPadrao(tipo, peso > 0 ? peso : CATEGORIAS[tipo].pesoKg, msAtual(),
+    { leiteKg: leite >= 0 ? leite : null, pesoAdultoKg });
+  campo("kgAnimal").placeholder = fmt(kg, 1);
+}
+
+// O peso das vacas em lactação muda a referência das novilhas e bezerras: atualiza todas as linhas.
+function atualizarLotes() {
+  const pesoAdultoKg = pesoAdultoAtual();
+  for (const item of listaLotes.children) atualizarLote(item, pesoAdultoKg);
 }
 
 function novoLote(dados = {}) {
@@ -65,10 +82,14 @@ function novoLote(dados = {}) {
     const v = dados[n];
     if (v !== undefined && v !== null) item.querySelector(`[data-campo="${n}"]`).value = v;
   }
-  item.addEventListener("input", () => atualizarLote(item));
-  item.querySelector(".remover").addEventListener("click", () => item.remove());
+  item.addEventListener("input", atualizarLotes);
+  item.addEventListener("change", atualizarLotes);
+  item.querySelector(".remover").addEventListener("click", () => {
+    item.remove();
+    atualizarLotes();
+  });
   listaLotes.append(item);
-  atualizarLote(item);
+  atualizarLotes();
   return item;
 }
 
@@ -103,15 +124,13 @@ function atualizarTela() {
   const s = silagemAtual();
   form.elements.densidade.placeholder = s.densidade;
   form.elements.msPct.placeholder = s.msPct;
-  for (const item of listaLotes.children) atualizarLote(item);
+  atualizarLotes();
 }
 
 form.addEventListener("change", (e) => {
   if (["modoEstoque", "modoConsumo", "silagem"].includes(e.target.name)) atualizarTela();
 });
-form.elements.msPct.addEventListener("input", () => {
-  for (const item of listaLotes.children) atualizarLote(item);
-});
+form.elements.msPct.addEventListener("input", atualizarLotes);
 
 // ---------- Salvar e restaurar ----------
 
@@ -181,6 +200,7 @@ form.addEventListener("submit", (e) => {
         tipo: l.tipo,
         animais: numero(l.animais),
         pesoKg: numero(l.pesoKg),
+        leiteKg: numero(l.leiteKg),
         kgAnimal: numero(l.kgAnimal),
       })),
       diasNecessarios: numero(estado.diasNecessarios),
@@ -288,7 +308,7 @@ function renderizarLotes(r) {
   if (r.modoConsumo !== "animais") return "";
   const linhas = r.lotes
     .map((l) => `<tr>
-        <td>${escapar(l.nome)}<span class="decimal">${fmt(l.pesoKg)} kg${l.referencia ? " · referência" : ""}</span></td>
+        <td>${escapar(l.nome)}<span class="decimal">${fmt(l.pesoKg)} kg${l.leiteKg === null ? "" : ` · ${fmt(l.leiteKg, 1)} kg de leite`}${l.referencia ? " · referência" : ""}</span></td>
         <td>${fmt(l.animais)}</td>
         <td>${fmt(l.kgAnimal, 1)}</td>
         <td>${fmt(l.kgDia)}</td>
@@ -335,6 +355,9 @@ function renderizarPremissas(r, silo) {
       ? ["Consumo", `${fmt(r.animais)} animais · ${fmt(r.consumoKgDia)} kg/dia`]
       : ["Consumo", `${fmt(r.consumoKgDia)} kg/dia informados`],
   ];
+  if (r.modoConsumo === "animais" && r.lotes.some((l) => l.referencia)) {
+    linhas.push(["Consumo de referência", textoConsumoReferencia(r.pesoAdultoKg)]);
+  }
   if (r.meta) linhas.push(["Precisa durar", `${fmt(r.meta.dias)} dias`]);
   return premissasRelatorio(linhas);
 }

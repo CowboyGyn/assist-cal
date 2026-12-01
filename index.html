@@ -233,7 +233,7 @@
         <div class="cartao">
           <div class="cartao-titulo">
             <strong>Rebanho na seca</strong>
-            <span>Animais que vão comer volumoso. Peso e consumo vazios usam a referência.</span>
+            <span>Animais que vão comer volumoso. Peso e consumo vazios usam a referência (no leite, a NASEM 2021).</span>
           </div>
           <div class="importar">
             <button type="button" id="btnImportarLeite" class="secundario">Trazer Rebanho ideal — leite</button>
@@ -286,6 +286,8 @@
               <input data-campo="animais" type="number" inputmode="numeric" min="0" step="1"></label>
             <label class="campo"><span>Peso (kg)</span>
               <input data-campo="pesoKg" type="number" inputmode="numeric" step="1"></label>
+            <label class="campo" hidden><span>Leite (kg/vaca/dia)</span>
+              <input data-campo="leiteKg" type="number" inputmode="decimal" min="0" step="0.5"></label>
             <label class="campo"><span>Volumoso (kg MS/dia)</span>
               <input data-campo="kgMSDia" type="number" inputmode="decimal" step="0.1"></label>
           </div>
@@ -389,7 +391,7 @@
               <input name="consumoKgDia" type="number" inputmode="decimal" min="0" step="1"></label>
           </div>
           <div id="blocoConsumoAnimais" hidden>
-            <p class="nota">Silagem por animal vazia usa a referência, como se todo o volumoso da dieta fosse silagem.</p>
+            <p class="nota">Silagem por animal vazia usa a referência (no leite, a NASEM 2021), como se todo o volumoso da dieta fosse silagem.</p>
             <div id="listaLotesSilagem" class="lista-itens"></div>
             <button type="button" id="btnAddLoteSilagem" class="link">+ Adicionar categoria</button>
           </div>
@@ -422,6 +424,8 @@
               <input data-campo="animais" type="number" inputmode="numeric" min="1" step="1"></label>
             <label class="campo"><span>Peso (kg)</span>
               <input data-campo="pesoKg" type="number" inputmode="numeric" step="1"></label>
+            <label class="campo" hidden><span>Leite (kg/vaca/dia)</span>
+              <input data-campo="leiteKg" type="number" inputmode="decimal" min="0" step="0.5"></label>
             <label class="campo"><span>Silagem (kg/animal/dia)</span>
               <input data-campo="kgAnimal" type="number" inputmode="decimal" step="0.5"></label>
           </div>

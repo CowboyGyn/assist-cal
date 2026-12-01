@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calcularVolumosoSeca, mesesDaSeca, lotesDoRebanho, kgVolumosoPadrao } from "../js/calc/volumoso.js";
+import { calcularVolumosoSeca, mesesDaSeca, lotesDoRebanho, kgVolumosoPadrao, consumoMSKg, pesoAdultoDosLotes } from "../js/calc/volumoso.js";
+import { consumoLactacaoKg, consumoVacaSecaPct, consumoNovilhaKg } from "../js/calc/nasem.js";
 import { calcularPadraoAteg } from "../js/calc/rebanho.js";
 import { calcularRebanhoCorte } from "../js/calc/corte.js";
 
@@ -23,12 +24,15 @@ test("silagem de milho para 20 vacas em lactação", () => {
     lotes: [{ tipo: "vacas-lactacao", animais: 20 }],
     volumosos: [{ tipo: "silagem-milho" }],
   });
-  // 500 kg × 3% × 60% = 9 kg MS/dia; 20 vacas × 184 dias = 33,12 t MS
-  perto(r.tMSCocho, 33.12);
+  // NASEM Eq. 2-1: 500 kg e 15 kg de leite = 16,11 kg MS; × 60% = 9,66 kg; 20 vacas × 184 dias
+  const tMS = (consumoLactacaoKg(500, 15) * 0.6 * 20 * 184) / 1000;
+  perto(r.tMSCocho, tMS);
+  perto(r.categorias[0].kgMSDia, 9.66);
+  assert.equal(r.categorias[0].leiteKg, 15);
   const v = r.volumosos[0];
   perto(v.participacaoPct, 100);
-  perto(v.tMNFornecida, 33.12 / 0.33);
-  perto(v.tMNNecessaria, 33.12 / 0.33 / 0.85);
+  perto(v.tMNFornecida, tMS / 0.33);
+  perto(v.tMNNecessaria, tMS / 0.33 / 0.85);
   perto(v.areaHa, v.tMNNecessaria / 45);
   perto(r.custoTotal, v.tMNNecessaria * 250);
   perto(r.custoAnimalDia, r.custoTotal / (20 * 184));
@@ -76,7 +80,8 @@ test("consumo mês a mês soma o total fornecido", () => {
     volumosos: [{ tipo: "silagem-sorgo", participacaoPct: 70 }, { tipo: "capineira", participacaoPct: 30 }],
   });
   perto(r.meses.reduce((s, m) => s + m.consumoT, 0), r.tMNFornecida);
-  perto(r.categorias[1].kgMSDia, kgVolumosoPadrao("novilhas-leite", 300));
+  // Novilhas pela Eq. 2-3 com a vaca adulta de 500 kg (peso padrão das vacas em lactação).
+  perto(r.categorias[1].kgMSDia, kgVolumosoPadrao("novilhas-leite", 300, { pesoAdultoKg: 500 }));
 });
 
 test("importa o Rebanho ideal agrupando categorias", () => {
@@ -100,4 +105,39 @@ test("validações", () => {
   assert.throws(() => calcularVolumosoSeca({ lotes, volumosos: [{ tipo: "feno" }, { tipo: "feno" }] }), /mais de uma vez/);
   assert.throws(() => calcularVolumosoSeca({ lotes, pastoPct: 100, volumosos: [{ tipo: "feno" }] }), /pasto fornece 100%/);
   assert.throws(() => calcularVolumosoSeca({ lotes, diasSeca: 400, volumosos: [{ tipo: "feno" }] }), /Dias de seca/);
+});
+
+test("NASEM 2021: equações conferidas com o livro", () => {
+  // Eq. 12-1: no início do período seco (semana −3), 2,0, 1,9 e 1,8 kg/100 kg PV com 30, 40 e 50% de FDN.
+  perto(consumoVacaSecaPct(30), 2.0, 0.01);
+  perto(consumoVacaSecaPct(40), 1.9, 0.02);
+  perto(consumoVacaSecaPct(50), 1.83, 0.01);
+  // FDN fora de 30–55% fica no limite da equação.
+  perto(consumoVacaSecaPct(70), consumoVacaSecaPct(55), 1e-9);
+  perto(consumoVacaSecaPct(20), consumoVacaSecaPct(30), 1e-9);
+  // Eq. 2-3: 0,022 × 500 × (1 − e^(−1,54 × 330/500)) = 7,02 kg
+  perto(consumoNovilhaKg(330, 500), 7.02);
+  perto(consumoNovilhaKg(120, 500), 3.40);
+  // Eq. 2-1, multípara: 500 kg, 15 kg de leite, ECC 3, 150 DEL = 16,11 kg
+  perto(consumoLactacaoKg(500, 15), 16.11);
+});
+
+test("consumo de referência por categoria", () => {
+  perto(consumoMSKg("vacas-lactacao", 500, { leiteKg: 20 }) - consumoMSKg("vacas-lactacao", 500), 0.305 * 0.74 * 5 * (1 - 0.348 * Math.exp(-0.053 * 150)));
+  perto(consumoMSKg("vacas-secas", 500), 9.15);
+  perto(consumoMSKg("matrizes", 450), 450 * 0.021);
+  perto(consumoMSKg("touros", 700), 700 * 0.021);
+  perto(consumoMSKg("recria", 250), 6);
+  // Vaca adulta: a das vacas em lactação, informada ou padrão; sem elas, 500 kg.
+  assert.equal(pesoAdultoDosLotes([{ tipo: "novilhas-leite" }]), 500);
+  assert.equal(pesoAdultoDosLotes([{ tipo: "vacas-lactacao", pesoKg: 600 }]), 600);
+  assert.equal(pesoAdultoDosLotes([{ tipo: "vacas-lactacao", pesoKg: null }]), 500);
+  const r = calcularVolumosoSeca({
+    lotes: [{ tipo: "vacas-lactacao", animais: 10, pesoKg: 600, leiteKg: 25 }, { tipo: "bezerras", animais: 5 }],
+    volumosos: [{ tipo: "feno" }],
+  });
+  assert.equal(r.pesoAdultoKg, 600);
+  perto(r.categorias[0].kgMSDia, consumoLactacaoKg(600, 25) * 0.6);
+  perto(r.categorias[1].kgMSDia, consumoNovilhaKg(120, 600) * 0.5);
+  assert.throws(() => calcularVolumosoSeca({ lotes: [{ tipo: "vacas-lactacao", animais: 1, leiteKg: 90 }], volumosos: [{ tipo: "feno" }] }), /leite por vaca/);
 });

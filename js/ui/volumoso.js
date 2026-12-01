@@ -4,11 +4,14 @@ import {
   mesesDaSeca,
   lotesDoRebanho,
   kgVolumosoPadrao,
+  pesoAdultoDosLotes,
+  textoConsumoReferencia,
   CATEGORIAS,
   VOLUMOSOS,
   NOMES_MESES,
   SECA_PADRAO,
 } from "../calc/volumoso.js";
+import { LEITE_PADRAO_KG } from "../calc/nasem.js";
 import {
   $,
   fmt,
@@ -27,7 +30,7 @@ import {
 } from "./comum.js";
 
 const CHAVE_STORAGE = "ateg-cal:volumoso-seca";
-const CAMPOS_LOTE = ["tipo", "animais", "pesoKg", "kgMSDia"];
+const CAMPOS_LOTE = ["tipo", "animais", "pesoKg", "leiteKg", "kgMSDia"];
 const CAMPOS_VOLUMOSO = ["tipo", "participacaoPct", "estoqueT", "msPct", "produtividadeT", "perdasPct", "custoT"];
 
 const form = $("formVolumoso");
@@ -71,13 +74,29 @@ function opcoesCategorias() {
   return [...grupos.values()];
 }
 
-// Placeholders mostram a referência da categoria (e o consumo para o peso digitado).
-function atualizarLote(item) {
+// Lotes como números, para o peso da vaca adulta (Equação 2-3 das novilhas e bezerras).
+const lotesNumericos = () =>
+  lerItens(listaLotes, CAMPOS_LOTE).map((l) => ({ tipo: l.tipo, pesoKg: numero(l.pesoKg) }));
+
+// Placeholders mostram a referência da categoria (e o consumo para o peso e o leite digitados).
+function atualizarLote(item, pesoAdultoKg = pesoAdultoDosLotes(lotesNumericos())) {
   const campo = (n) => item.querySelector(`[data-campo="${n}"]`);
   const tipo = campo("tipo").value;
+  const lactacao = tipo === "vacas-lactacao";
+  campo("leiteKg").closest(".campo").hidden = !lactacao;
+  campo("leiteKg").placeholder = LEITE_PADRAO_KG;
   const peso = numero(campo("pesoKg").value) ?? CATEGORIAS[tipo].pesoKg;
+  const leite = lactacao ? numero(campo("leiteKg").value) : null;
   campo("pesoKg").placeholder = CATEGORIAS[tipo].pesoKg;
-  campo("kgMSDia").placeholder = Number.isFinite(peso) ? fmt(kgVolumosoPadrao(tipo, peso), 1) : "";
+  campo("kgMSDia").placeholder = peso > 0 && !(leite < 0)
+    ? fmt(kgVolumosoPadrao(tipo, peso, { leiteKg: leite, pesoAdultoKg }), 1)
+    : "";
+}
+
+// O peso das vacas em lactação muda a referência das novilhas e bezerras: atualiza todas as linhas.
+function atualizarLotes() {
+  const pesoAdultoKg = pesoAdultoDosLotes(lotesNumericos());
+  for (const item of listaLotes.children) atualizarLote(item, pesoAdultoKg);
 }
 
 function atualizarVolumoso(item) {
@@ -98,13 +117,16 @@ function novoItem(modelo, lista, campos, dados, aoMudar) {
   }
   item.addEventListener("input", () => aoMudar(item));
   item.addEventListener("change", () => aoMudar(item));
-  item.querySelector(".remover").addEventListener("click", () => item.remove());
+  item.querySelector(".remover").addEventListener("click", () => {
+    item.remove();
+    if (modelo === "modeloLote") atualizarLotes();
+  });
   lista.append(item);
   aoMudar(item);
   return item;
 }
 
-const novoLote = (dados = {}) => novoItem("modeloLote", listaLotes, CAMPOS_LOTE, dados, atualizarLote);
+const novoLote = (dados = {}) => novoItem("modeloLote", listaLotes, CAMPOS_LOTE, dados, atualizarLotes);
 const novoVolumoso = (dados = {}) => novoItem("modeloVolumoso", listaVolumosos, CAMPOS_VOLUMOSO, dados, atualizarVolumoso);
 
 function lerItens(lista, campos) {
@@ -238,7 +260,13 @@ form.addEventListener("submit", (e) => {
     mesInicio: Number(estado.mesInicio),
     diasSeca: diasInformados(),
     pastoPct: numero(estado.pastoPct) ?? 0,
-    lotes: estado.lotes.map((l) => ({ tipo: l.tipo, animais: numero(l.animais), pesoKg: numero(l.pesoKg), kgMSDia: numero(l.kgMSDia) })),
+    lotes: estado.lotes.map((l) => ({
+      tipo: l.tipo,
+      animais: numero(l.animais),
+      pesoKg: numero(l.pesoKg),
+      leiteKg: numero(l.leiteKg),
+      kgMSDia: numero(l.kgMSDia),
+    })),
     volumosos: estado.volumosos.map((v) => {
       const dados = { tipo: v.tipo };
       for (const n of CAMPOS_VOLUMOSO.slice(1)) dados[n] = numero(v[n]);
@@ -293,7 +321,7 @@ function renderizarResultado(r, fazenda) {
   const linhasCategorias = r.categorias
     .map(
       (c) => `<tr>
-        <td>${escapar(c.nome)}<span class="decimal">${fmt(c.pesoKg)} kg</span></td>
+        <td>${escapar(c.nome)}<span class="decimal">${fmt(c.pesoKg)} kg${c.leiteKg === null ? "" : ` · ${fmt(c.leiteKg, 1)} kg de leite`}</span></td>
         <td>${fmt(c.animais)}</td>
         <td>${fmt(c.kgMSDia, 1)}</td>
         <td>${fmt(c.tMSSeca, 1)}</td>
@@ -402,7 +430,12 @@ function renderizarPremissas(r) {
   const linhas = [
     ["Período da seca", periodo(r)],
     ["Volumoso que vem do pasto", `${fmt(r.pastoPct)}%`],
-    ...r.categorias.map((c) => [`${c.nome}`, `${fmt(c.animais)} animais · ${fmt(c.pesoKg)} kg · ${fmt(c.kgMSDia, 1)} kg MS/dia`]),
+    ...r.categorias.map((c) => [
+      `${c.nome}`,
+      `${fmt(c.animais)} animais · ${fmt(c.pesoKg)} kg${c.leiteKg === null ? "" : ` · ${fmt(c.leiteKg, 1)} kg de leite/dia`}`
+        + ` · ${fmt(c.kgMSDia, 1)} kg MS/dia${c.referencia ? "" : " (informado)"}`,
+    ]),
+    ["Consumo de referência", textoConsumoReferencia(r.pesoAdultoKg)],
     ...r.volumosos.map((v) => [
       v.nome,
       `${fmt(v.participacaoPct, 0)}% · MS ${fmt(v.msPct, 1)}% · ${fmt(v.produtividadeT, 1)} t/ha · perdas ${fmt(v.perdasPct, 1)}% · ${reais(v.custoT)}/t`,
