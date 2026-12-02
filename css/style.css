@@ -302,6 +302,28 @@ button.primario:disabled { opacity: 0.7; cursor: progress; }
   transition: transform 0.12s ease;
 }
 .modulo.corte { --cor-modulo: #b4561f; }
+/* Selo "Novo" piscando no módulo mais recente */
+.modulo.com-selo { position: relative; }
+.selo-novo {
+  position: absolute;
+  top: -9px;
+  right: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e0312b;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgb(224 49 43 / 0.45);
+  animation: piscar-novo 1.1s ease-in-out infinite;
+}
+@keyframes piscar-novo {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.92); }
+}
+@media (prefers-reduced-motion: reduce) { .selo-novo { animation: none; } }
 .modulo.forragem { --cor-modulo: #6f8a12; }
 .modulo.economico { --cor-modulo: #2a6fb8; }
 a.modulo:active { transform: scale(0.985); background: var(--verde-claro); }
@@ -573,6 +595,38 @@ td .ponto { display: inline-block; width: 8px; height: 8px; margin-right: 6px; b
 .tabela-meses th, .tabela-meses td { padding: 7px 3px; font-size: 0.88rem; }
 .nota-modelo { line-height: 1.5; }
 
+/* ---------- Formulação de dieta ---------- */
+
+.fd-lista { display: grid; }
+.fd-grupo { margin: 10px 0 2px; font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-suave); }
+.fd-grupo:first-child { margin-top: 0; }
+.fd-alimento { padding: 8px 0; border-bottom: 1px solid var(--borda); }
+.fd-linha { display: grid; grid-template-columns: 1fr 92px 40px; gap: 8px; align-items: center; }
+.fd-usar { align-items: center; min-width: 0; }
+.fd-usar span { display: grid; min-width: 0; }
+.fd-usar b { font-weight: 600; font-size: 0.92rem; }
+.fd-usar small { font-size: 0.74rem; color: var(--texto-suave); }
+.fd-alimento:not(.usado) .fd-usar b { font-weight: 500; color: var(--texto-suave); }
+.fd-linha input[data-f="precoKgMn"] { min-height: 40px; padding: 8px; text-align: right; }
+.fd-editar {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+.fd-editar[aria-expanded="true"] { color: var(--verde); border-color: var(--verde); }
+.fd-editar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; vertical-align: middle; }
+.fd-detalhe { display: grid; gap: 10px; padding: 10px 0 4px; }
+.fd-detalhe .nota { margin: 0; }
+.fd-detalhe button.link { justify-self: start; padding: 4px 0; }
+.fd-remover { color: var(--erro) !important; }
+.fd-ajuste { margin-top: 18px; }
+.fd-ajuste .grade { margin-top: 10px; }
+.fd-ajuste button.link { margin-top: 6px; }
+
 /* ---------- Relatório (impressão / PDF) ---------- */
 
 .so-impressao { display: none; }
@@ -598,7 +652,8 @@ td .ponto { display: inline-block; width: 8px; height: 8px; margin-right: 6px; b
   @page { size: A4; margin: 14mm 14mm 16mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { display: block; min-height: 0; background: #fff; font-size: 11pt; }
-  .topo, form, .btn-pdf, .dica, .nota, .rodape-app, .resultado > h2, .resultado > .sub { display: none !important; }
+  .topo, form, .btn-pdf, .dica, .nota, .rodape-app, .resultado > h2, .resultado > .sub, #fdCorpo > h2, #fdCorpo > .sub,
+  .so-tela { display: none !important; }
   main { display: block; max-width: none; padding: 0; }
   .resultado { margin: 0; padding: 0; border: 0; box-shadow: none; }
   .so-impressao { display: block; }

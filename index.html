@@ -506,6 +506,122 @@
       <div id="resultadoExigencia" class="resultado" hidden></div>
     </section>
 
+    <!-- Formulação de dieta -->
+    <section id="tela-formulacao-dieta" class="tela" hidden>
+      <form id="formFormulacao" novalidate>
+        <div class="cartao">
+          <div class="grade">
+            <label class="campo"><span>Propriedade</span>
+              <input name="fazenda" type="text" autocomplete="off" placeholder="Nome da fazenda"></label>
+            <label class="campo"><span>Animal ou lote</span>
+              <input name="animal" type="text" autocomplete="off" placeholder="Opcional"></label>
+          </div>
+          <fieldset class="segmentado tres">
+            <legend>Categoria</legend>
+            <label><input type="radio" name="categoria" value="lactacao" checked><span>Em lactação</span></label>
+            <label><input type="radio" name="categoria" value="seca"><span>Vaca seca</span></label>
+            <label><input type="radio" name="categoria" value="novilha"><span>Novilha</span></label>
+          </fieldset>
+          <div class="grade grade-3">
+            <label class="campo"><span>Peso (kg)</span>
+              <input name="pesoKg" type="number" inputmode="numeric" min="0" step="1" required></label>
+            <label class="campo" data-cat="lactacao"><span>Leite potencial (kg/dia)</span>
+              <input name="leiteKg" type="number" inputmode="decimal" min="0" step="0.5" required></label>
+            <label class="campo" data-cat="lactacao"><span>Gordura (%)</span>
+              <input name="gorduraPct" type="number" inputmode="decimal" min="0" step="0.1" required></label>
+            <label class="campo" data-cat="novilha"><span>Ganho máximo (kg/dia)</span>
+              <input name="ganhoKg" type="number" inputmode="decimal" min="0" step="0.05"></label>
+          </div>
+          <div class="grade" data-cat="lactacao novilha">
+            <label class="campo" data-cat="lactacao"><span>Preço do leite (R$/L)</span>
+              <input name="precoLeite" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+            <label class="campo" data-cat="novilha"><span>Valor do kg de ganho (R$)</span>
+              <input name="valorGanho" type="number" inputmode="decimal" min="0" step="0.1" required></label>
+          </div>
+          <p class="nota" data-cat="lactacao">Leite potencial: o que a vaca pode produzir pela genética e pela fase da lactação.
+            O app testa produções menores e mostra a dieta em que sobra mais dinheiro por vaca.</p>
+          <p class="nota" data-cat="novilha">O app testa ganhos menores que o máximo e mostra a dieta em que sobra mais dinheiro
+            (valor do ganho − custo da dieta).</p>
+          <p class="nota" data-cat="seca">Vaca seca: dieta de menor custo que atende a exigência.</p>
+        </div>
+
+        <div class="cartao">
+          <details id="blocoAjustesFormulacao" class="pesos">
+            <summary>Ajustes do animal</summary>
+            <p class="nota">Campos vazios usam a referência mostrada, a mesma do módulo Exigência nutricional.</p>
+            <div class="grade">
+              <label class="campo" data-cat="lactacao"><span>Proteína do leite (%)</span>
+                <input name="proteinaLeitePct" type="number" inputmode="decimal" min="0" step="0.1"></label>
+              <label class="campo" data-cat="lactacao"><span>Dias em lactação</span>
+                <input name="del" type="number" inputmode="numeric" min="1" step="1"></label>
+              <label class="campo" data-cat="lactacao"><span>Escore corporal (1 a 5)</span>
+                <input name="ecc" type="number" inputmode="decimal" min="1" max="5" step="0.25"></label>
+              <label class="campo" data-cat="lactacao"><span>Ordem de parto</span>
+                <select name="primipara">
+                  <option value="">Multípara</option>
+                  <option value="sim">Primípara</option>
+                </select></label>
+              <label class="campo" data-cat="novilha"><span>Peso adulto (kg)</span>
+                <input name="pesoAdultoKg" type="number" inputmode="numeric" min="0" step="10"></label>
+              <label class="campo" data-cat="lactacao seca"><span>Variação de peso (kg/dia)</span>
+                <input name="variacaoPesoKg" type="number" inputmode="decimal" step="0.05"></label>
+              <label class="campo"><span>Dias de gestação</span>
+                <input name="diasGestacao" type="number" inputmode="numeric" min="0" max="283" step="1"></label>
+              <label class="campo"><span>Caminhada (km/dia)</span>
+                <input name="caminhadaKm" type="number" inputmode="decimal" min="0" step="0.5"></label>
+              <label class="campo"><span>FDN da dieta (%)</span>
+                <input name="fdnPct" type="number" inputmode="decimal" min="0" step="1"></label>
+              <label class="campo"><span>Consumo de MS (kg/dia)</span>
+                <input name="cmsKg" type="number" inputmode="decimal" min="0" step="0.1"></label>
+            </div>
+            <p class="nota">Consumo de MS vazio: o previsto pela NASEM para cada nível de leite ou de ganho testado.</p>
+          </details>
+        </div>
+
+        <div class="cartao">
+          <div class="cartao-titulo">
+            <strong>Alimentos disponíveis</strong>
+            <span>Marque os que a fazenda tem e informe o preço por kg de matéria natural (como compra ou produz).</span>
+          </div>
+          <div id="listaAlimentosFd" class="fd-lista"></div>
+          <button type="button" id="btnNovoAlimentoFd" class="link">+ Cadastrar alimento</button>
+          <p class="nota">Composição de referência: médias da NASEM (2021), Tabela 19-1, em % da matéria seca. Toque no lápis para
+            trocar pelos valores da análise. As mudanças e os alimentos cadastrados ficam guardados neste aparelho.</p>
+        </div>
+
+        <div class="cartao">
+          <details id="blocoLimitesFd" class="pesos">
+            <summary>Limites da dieta</summary>
+            <p class="nota">Em % da matéria seca, menos a FDN máxima. Campos vazios usam a referência mostrada.</p>
+            <div class="grade">
+              <label class="campo"><span>FDN mínima (%)</span>
+                <input name="fdnMinPct" type="number" inputmode="decimal" min="0" step="1"></label>
+              <label class="campo"><span>FDN de forragem mínima (%)</span>
+                <input name="fdnForragemMinPct" type="number" inputmode="decimal" min="0" step="1"></label>
+              <label class="campo"><span>Concentrado máximo (%)</span>
+                <input name="concentradoMaxPct" type="number" inputmode="decimal" min="0" step="1"></label>
+              <label class="campo"><span>Extrato etéreo máximo (%)</span>
+                <input name="eeMaxPct" type="number" inputmode="decimal" min="0" step="0.5"></label>
+              <label class="campo"><span>FDN máxima (% do peso vivo)</span>
+                <input name="fdnMaxPctPv" type="number" inputmode="decimal" min="0" step="0.05"></label>
+            </div>
+            <p class="nota">FDN máxima: limite de enchimento do rúmen (Mertens: 1,2% do peso vivo). Sem ele, a dieta pode
+              ter mais fibra do que a vaca consegue comer.</p>
+            <p class="nota">Limites de cada alimento (ureia, caroço de algodão, gordura...) ficam no lápis do alimento.</p>
+          </details>
+        </div>
+
+        <p id="erroFormulacao" class="erro" role="alert" hidden></p>
+
+        <div class="acoes">
+          <button type="submit" class="primario">Formular</button>
+          <button type="button" id="btnLimparFormulacao" class="secundario">Limpar</button>
+        </div>
+      </form>
+
+      <div id="resultadoFormulacao" class="resultado" hidden></div>
+    </section>
+
     <!-- Ponto de equilíbrio -->
     <section id="tela-ponto-equilibrio" class="tela" hidden>
       <form id="formEquilibrio" novalidate>
@@ -909,7 +1025,8 @@
           </span>
           <span class="modulo-seta" aria-hidden="true">&#8250;</span>
         </a>
-        <a class="modulo leite" href="#/exigencia-nutricional">
+        <a class="modulo leite com-selo" href="#/exigencia-nutricional">
+          <span class="selo-novo" aria-label="Módulo novo">Novo</span>
           <span class="modulo-icone" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M5 11h14l-1.5 7a2 2 0 0 1-2 1.6h-7a2 2 0 0 1-2-1.6z"/><path d="M8 11c0-3 1.800-5 4-5s4 2 4 5"/><path d="M12 6V3"/></svg>
           </span>
@@ -917,6 +1034,18 @@
             <span class="modulo-tag">Nutrição · Leite</span>
             <strong>Exigência nutricional</strong>
             <span class="modulo-desc">Energia, proteína, cálcio e fósforo pela NASEM 2021.</span>
+          </span>
+          <span class="modulo-seta" aria-hidden="true">&#8250;</span>
+        </a>
+        <!-- Formulação de dieta: escondida até o Weder aprovar (tirar o hidden e ativar a rota em js/app.js) -->
+        <a class="modulo leite" href="#/formulacao-dieta" hidden>
+          <span class="modulo-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 20V11h3v9M10.5 20V7h3v13M15 20v-6h3v6"/><path d="M4 6l5-2 4 2 7-3"/></svg>
+          </span>
+          <span class="modulo-corpo">
+            <span class="modulo-tag">Nutrição · Leite</span>
+            <strong>Formulação de dieta</strong>
+            <span class="modulo-desc">Dieta de lucro máximo com os alimentos e preços da fazenda.</span>
           </span>
           <span class="modulo-seta" aria-hidden="true">&#8250;</span>
         </a>

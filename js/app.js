@@ -22,6 +22,7 @@ import "./ui/capacidade.js";
 import "./ui/silagem.js";
 import "./ui/equilibrio.js";
 import "./ui/exigencia.js";
+import "./ui/formulacao.js";
 import "./ui/convite.js";
 
 const ROTAS = {
@@ -36,6 +37,8 @@ const ROTAS = {
   "estoque-silagem": { tela: "tela-estoque-silagem", titulo: "Estoque de silagem" },
   "ponto-equilibrio": { tela: "tela-ponto-equilibrio", titulo: "Ponto de equilíbrio" },
   "exigencia-nutricional": { tela: "tela-exigencia-nutricional", titulo: "Exigência nutricional" },
+  // Formulação de dieta: escondida até o Weder aprovar (ativar junto com o card em index.html).
+  // "formulacao-dieta": { tela: "tela-formulacao-dieta", titulo: "Formulação de dieta" },
   termos: { tela: "tela-termos", titulo: "Termos e privacidade" },
 };
 
