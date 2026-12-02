@@ -9,18 +9,26 @@ export const DEL_VACA = 150;
 export const PESO_ADULTO_PADRAO = 500; // peso da vaca adulta quando não há vacas em lactação no rebanho
 export const FDN_DIETA_SECA = 50; // dieta de cocho das vacas secas na seca (decisão do Weder)
 
-// Equação 2-1, só com dados do animal, para vaca multípara (parity = 1), ECC 3 e 150 DEL.
-export function consumoLactacaoKg(pesoKg, leiteKg) {
-  const leiteEnergia = leiteKg * ENERGIA_LEITE;
-  return (9.4 + 0.305 * leiteEnergia + 0.022 * pesoKg - 2.559 * ECC_VACA) * (1 - 0.348 * Math.exp(-0.053 * DEL_VACA));
+// Equação 2-1 completa: energia do leite (ELl, Mcal/dia), ECC de 1 a 5, DEL e ordem de parto
+// (parity = 0 na primípara e 1 na multípara).
+export function consumoLactacaoNasemKg({ pesoKg, energiaLeiteMcal, ecc = ECC_VACA, del = DEL_VACA, primipara = false }) {
+  const parto = primipara ? 0 : 1;
+  return (3.7 + parto * 5.7 + 0.305 * energiaLeiteMcal + 0.022 * pesoKg + (-0.689 - 1.87 * parto) * ecc)
+    * (1 - (0.212 + parto * 0.136) * Math.exp(-0.053 * del));
 }
 
-// Equação 12-1, em % do peso vivo. A mais de 3 semanas do parto, a semana vale −3. O FDN da
-// dieta fica entre 30 e 55%, a faixa em que a equação vale. Com 50% de FDN, 1,83% do peso.
-export function consumoVacaSecaPct(fdnPct = FDN_DIETA_SECA) {
+// Equação 2-1 para vaca multípara, ECC 3 e 150 DEL, com leite de 0,74 Mcal/kg.
+export function consumoLactacaoKg(pesoKg, leiteKg) {
+  return consumoLactacaoNasemKg({ pesoKg, energiaLeiteMcal: leiteKg * ENERGIA_LEITE });
+}
+
+// Equação 12-1, em % do peso vivo. semana = semanas até o parto, negativa; a mais de 3 semanas do
+// parto, vale −3. O FDN da dieta fica entre 30 e 55%, a faixa em que a equação vale.
+// Com 50% de FDN e semana −3, 1,83% do peso.
+export function consumoVacaSecaPct(fdnPct = FDN_DIETA_SECA, semana = -3) {
   const fdn = Math.min(55, Math.max(30, fdnPct));
-  const semana = -3;
-  return 1.47 - (0.365 - 0.0028 * fdn) * semana - 0.035 * semana ** 2;
+  const s = Math.min(0, Math.max(-3, semana));
+  return 1.47 - (0.365 - 0.0028 * fdn) * s - 0.035 * s ** 2;
 }
 
 // Equação 2-3, para novilhas em crescimento (validada de 58 a 588 kg), pelo peso adulto esperado.

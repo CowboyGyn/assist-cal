@@ -433,6 +433,79 @@
       </template>
     </section>
 
+    <!-- Exigência nutricional -->
+    <section id="tela-exigencia-nutricional" class="tela" hidden>
+      <form id="formExigencia" novalidate>
+        <div class="cartao">
+          <div class="grade">
+            <label class="campo"><span>Propriedade</span>
+              <input name="fazenda" type="text" autocomplete="off" placeholder="Nome da fazenda"></label>
+            <label class="campo"><span>Animal ou lote</span>
+              <input name="animal" type="text" autocomplete="off" placeholder="Opcional"></label>
+          </div>
+          <fieldset class="segmentado tres">
+            <legend>Categoria</legend>
+            <label><input type="radio" name="categoria" value="lactacao" checked><span>Em lactação</span></label>
+            <label><input type="radio" name="categoria" value="seca"><span>Vaca seca</span></label>
+            <label><input type="radio" name="categoria" value="novilha"><span>Novilha</span></label>
+          </fieldset>
+          <div class="grade grade-3">
+            <label class="campo"><span>Peso (kg)</span>
+              <input name="pesoKg" type="number" inputmode="numeric" min="0" step="1" required></label>
+            <label class="campo" data-cat="lactacao"><span>Leite (kg/dia)</span>
+              <input name="leiteKg" type="number" inputmode="decimal" min="0" step="0.5" required></label>
+            <label class="campo" data-cat="lactacao"><span>Gordura (%)</span>
+              <input name="gorduraPct" type="number" inputmode="decimal" min="0" step="0.1" required></label>
+          </div>
+        </div>
+
+        <div class="cartao">
+          <details id="blocoAjustesExigencia" class="pesos">
+            <summary>Ajustes do animal</summary>
+            <p class="nota">Campos vazios usam a referência mostrada. Ajuste conforme o animal.</p>
+            <div class="grade">
+              <label class="campo" data-cat="lactacao"><span>Proteína do leite (%)</span>
+                <input name="proteinaLeitePct" type="number" inputmode="decimal" min="0" step="0.1"></label>
+              <label class="campo" data-cat="lactacao"><span>Dias em lactação</span>
+                <input name="del" type="number" inputmode="numeric" min="1" step="1"></label>
+              <label class="campo" data-cat="lactacao"><span>Escore corporal (1 a 5)</span>
+                <input name="ecc" type="number" inputmode="decimal" min="1" max="5" step="0.25"></label>
+              <label class="campo" data-cat="lactacao"><span>Ordem de parto</span>
+                <select name="primipara">
+                  <option value="">Multípara</option>
+                  <option value="sim">Primípara</option>
+                </select></label>
+              <label class="campo" data-cat="novilha"><span>Ganho de peso (kg/dia)</span>
+                <input name="ganhoKg" type="number" inputmode="decimal" min="0" step="0.05"></label>
+              <label class="campo" data-cat="novilha"><span>Peso adulto (kg)</span>
+                <input name="pesoAdultoKg" type="number" inputmode="numeric" min="0" step="10"></label>
+              <label class="campo" data-cat="lactacao seca"><span>Variação de peso (kg/dia)</span>
+                <input name="variacaoPesoKg" type="number" inputmode="decimal" step="0.05"></label>
+              <label class="campo"><span>Dias de gestação</span>
+                <input name="diasGestacao" type="number" inputmode="numeric" min="0" max="283" step="1"></label>
+              <label class="campo"><span>Caminhada (km/dia)</span>
+                <input name="caminhadaKm" type="number" inputmode="decimal" min="0" step="0.5"></label>
+              <label class="campo"><span>FDN da dieta (%)</span>
+                <input name="fdnPct" type="number" inputmode="decimal" min="0" step="1"></label>
+              <label class="campo"><span>Consumo de MS (kg/dia)</span>
+                <input name="cmsKg" type="number" inputmode="decimal" min="0" step="0.1"></label>
+            </div>
+            <p class="nota" data-cat="lactacao seca">Variação de peso: positiva quando a vaca repõe reservas, negativa quando perde.</p>
+            <p class="nota">Caminhada: distância até a ordenha ou no pasto. O gasto extra do pastejo (colher o capim, relevo) não entra.</p>
+          </details>
+        </div>
+
+        <p id="erroExigencia" class="erro" role="alert" hidden></p>
+
+        <div class="acoes">
+          <button type="submit" class="primario">Calcular</button>
+          <button type="button" id="btnLimparExigencia" class="secundario">Limpar</button>
+        </div>
+      </form>
+
+      <div id="resultadoExigencia" class="resultado" hidden></div>
+    </section>
+
     <!-- Ponto de equilíbrio -->
     <section id="tela-ponto-equilibrio" class="tela" hidden>
       <form id="formEquilibrio" novalidate>
@@ -833,6 +906,17 @@
             <span class="modulo-tag">Leite</span>
             <strong>Previsão de leite</strong>
             <span class="modulo-desc">Vacas em lactação e produção nos próximos 12 meses.</span>
+          </span>
+          <span class="modulo-seta" aria-hidden="true">&#8250;</span>
+        </a>
+        <a class="modulo leite" href="#/exigencia-nutricional">
+          <span class="modulo-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 11h14l-1.5 7a2 2 0 0 1-2 1.6h-7a2 2 0 0 1-2-1.6z"/><path d="M8 11c0-3 1.800-5 4-5s4 2 4 5"/><path d="M12 6V3"/></svg>
+          </span>
+          <span class="modulo-corpo">
+            <span class="modulo-tag">Nutrição · Leite</span>
+            <strong>Exigência nutricional</strong>
+            <span class="modulo-desc">Energia, proteína, cálcio e fósforo pela NASEM 2021.</span>
           </span>
           <span class="modulo-seta" aria-hidden="true">&#8250;</span>
         </a>

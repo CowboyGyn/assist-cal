@@ -21,6 +21,7 @@ import "./ui/agio.js";
 import "./ui/capacidade.js";
 import "./ui/silagem.js";
 import "./ui/equilibrio.js";
+import "./ui/exigencia.js";
 import "./ui/convite.js";
 
 const ROTAS = {
@@ -34,6 +35,7 @@ const ROTAS = {
   "capacidade-suporte": { tela: "tela-capacidade-suporte", titulo: "Capacidade de suporte" },
   "estoque-silagem": { tela: "tela-estoque-silagem", titulo: "Estoque de silagem" },
   "ponto-equilibrio": { tela: "tela-ponto-equilibrio", titulo: "Ponto de equilíbrio" },
+  "exigencia-nutricional": { tela: "tela-exigencia-nutricional", titulo: "Exigência nutricional" },
   termos: { tela: "tela-termos", titulo: "Termos e privacidade" },
 };
 

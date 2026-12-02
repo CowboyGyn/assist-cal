@@ -542,6 +542,8 @@ td .ponto { display: inline-block; width: 8px; height: 8px; margin-right: 6px; b
 .indicador b { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; color: var(--texto); }
 .indicador span { font-size: 0.74rem; color: var(--texto-suave); }
 @media (max-width: 380px) { .indicadores { grid-template-columns: 1fr; } }
+.indicadores.dois { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 300px) { .indicadores.dois { grid-template-columns: 1fr; } }
 
 .aviso { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 0.9rem; }
 .aviso.ok { background: var(--verde-claro); }
@@ -618,6 +620,9 @@ td .ponto { display: inline-block; width: 8px; height: 8px; margin-right: 6px; b
   .rel-cabecalho img { border-radius: 8px; }
   .rel-titulo { margin: 0; font-size: 15pt; font-weight: 700; color: #1f6b3a; }
   .rel-meta { margin: 2px 0 0; color: var(--texto-suave); font-size: 10pt; }
+  .rel-premissas { table-layout: fixed; }
+  .rel-premissas td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+  .rel-premissas td:first-child { width: 28%; padding-right: 12px; }
   .rel-premissas td:last-child { font-weight: 600; }
 
   .rel-rodape {
