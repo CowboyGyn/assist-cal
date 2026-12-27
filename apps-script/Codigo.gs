@@ -53,9 +53,12 @@
  *                        o "Resumo de uso" não contar a mesma pessoa duas vezes.
  *   1.21.0 — 20/11/2026 — contagem de uso do módulo "Ponto de equilíbrio".
  *   1.22.0 — 01/12/2026 — contagem de uso do módulo "Exigência nutricional".
+ *   1.23.0 — 26/12/2026 — contagem de uso do módulo "Minha Fazenda" (antes era descartada);
+ *                        "Resumo de uso": o endereço novo passa a ser o assistcal.com.br
+ *                        (versão "assistcal-v..."); antes contava como antigo.
  */
 
-const VERSAO = "1.22.0";
+const VERSAO = "1.23.0";
 const PLANILHA_ID = "1SFTDBS8Jiz3yPBbbdkgb8MkWZCbKU9Ed8wjDxNR7pAA";
 const ABA = ""; // vazio = primeira aba
 const MAX_TENTATIVAS = 5;
@@ -103,6 +106,7 @@ const MODULOS_USO = {
   "estoque-silagem": "Estoque de silagem",
   "ponto-equilibrio": "Ponto de equilíbrio",
   "exigencia-nutricional": "Exigência nutricional",
+  fazenda: "Minha Fazenda",
   convite: "Convite",
 };
 const ACOES_USO = { abrir: "Abriu", calcular: "Calculou", pdf: "Exportou PDF", enviar: "Enviou" };
@@ -700,14 +704,15 @@ function criarResumo(planilha) {
   r.getRange("B4").setFormula("=IFERROR(COUNTUNIQUE(FILTER(Uso!C2:C" + s + " Uso!A2:A >= TODAY() - 30))" + s + " 0)");
   r.getRange("B5").setFormula("=COUNTUNIQUE(Uso!C2:C)");
 
-  // Mudança de endereço: a "Versão do app" começa com "assist-cal" no endereço novo e com
-  // "ateg-cal" (ou fica vazia, nas versões até a 33) no antigo.
-  const novo = "LEFT(Uso!F2:F" + s + " 10) = \"assist-cal\"";
-  const antigo = "LEFT(Uso!F2:F" + s + " 10) <> \"assist-cal\"";
+  // Mudança de endereço: a "Versão do app" começa com "assistcal" no endereço novo
+  // (assistcal.com.br) e com "assist-cal" ou "ateg-cal" (github.io; ou fica vazia, nas versões
+  // até a 33) nos antigos.
+  const novo = "LEFT(Uso!F2:F" + s + " 9) = \"assistcal\"";
+  const antigo = "LEFT(Uso!F2:F" + s + " 9) <> \"assistcal\"";
   const ult30 = "Uso!A2:A >= TODAY() - 30";
   const unicos = (...filtros) =>
     "=IFERROR(COUNTUNIQUE(FILTER(Uso!C2:C" + s + " " + filtros.join(s + " ") + "))" + s + " 0)";
-  r.getRange("D2").setValue("Mudança para o endereço novo (assist-cal)").setFontWeight("bold");
+  r.getRange("D2").setValue("Mudança para o endereço novo (assistcal.com.br)").setFontWeight("bold");
   r.getRange("D3:D6").setValues([
     ["Usaram o endereço novo nos últimos 30 dias"],
     ["Usaram o endereço antigo nos últimos 30 dias"],
