@@ -62,12 +62,11 @@ function desenharCorpo() {
   };
 
   const linhaTabela = (id, nome, c, extra = "") => `<tr class="${escolhida === id ? "escolhida" : ""}">
-      <td><button type="button" class="link" data-planoexec-linha="${escapar(id)}">${escapar(nome)}</button>${extra}</td>
+      <td><button type="button" class="link" data-planoexec-linha="${escapar(id)}">${escapar(nome)}</button>${extra}${c.alerta ? `<span class="planoexec-alerta">${c.alerta.nivel} ${escapar(c.alerta.texto)}</span>` : ""}</td>
       <td class="num">${brl(c.planAc)}</td><td class="num">${brl(c.execAc)}</td><td class="num">${sinal(c.dif)}</td>
       <td class="num">${c.pct === null ? "-" : `${c.pct}%`}</td>
       ${r.atual >= 0 ? `<td class="num">${brl(c.doMes.exec)} <span class="animal-cat">de ${brl(c.doMes.plan)}</span></td>` : ""}
-      <td class="num">${brl(c.planAno)}</td>
-      <td>${c.alerta ? `${c.alerta.nivel} ${escapar(c.alerta.texto)}` : ""}</td></tr>`;
+      <td class="num">${brl(c.planAno)}</td></tr>`;
   const pendTxt = (l) => (m === "competencia" && l.pend.some((v) => v > 0)
     ? ` <span class="animal-cat" title="ainda pendente de aprovação">⏳ ${brl(l.pend.reduce((s, v) => s + v, 0))}</span>` : "");
   const grupo = (tipo) => r.linhas.filter((l) => l.tipo === tipo);
@@ -99,13 +98,13 @@ function desenharCorpo() {
       <p class="animal-cat">Acima de zero = a fazenda está melhor que o plano; abaixo = pior.</p></section>` : ""}
     <div class="tabela-rolagem"><table class="tabela-dre planoexec-tabela">
       <tr><td>Linha</td><td class="num">Planejado ${escapar(ateTxt || "")}</td><td class="num">Executado</td><td class="num">Diferença</td><td class="num">%</td>
-        ${r.atual >= 0 ? `<td class="num">${MESES[r.atual]} (correndo)</td>` : ""}<td class="num">Planejado no ano</td><td>Alerta</td></tr>
-      <tr class="titulo-grupo"><td colspan="8">Receitas</td></tr>
+        ${r.atual >= 0 ? `<td class="num">${MESES[r.atual]} (correndo)</td>` : ""}<td class="num">Planejado no ano</td></tr>
+      <tr class="titulo-grupo"><td colspan="7">Receitas</td></tr>
       ${linhaTabela("leite", "Venda de leite (R$)", r.leite.cmp, pendTxt(r.leite))}
       ${linhaTabela("litros", "Leite vendido (litros)", r.litros.cmp)}
       ${grupo("receita").map((l) => linhaTabela(chaveLinha(l), `${l.nome}${l.noPlano ? "" : " (fora do plano)"}`, l.cmp, pendTxt(l))).join("")}
       ${linhaTabela("receitas", "Total das receitas", t.receitas.cmp)}
-      <tr class="titulo-grupo"><td colspan="8">Despesas</td></tr>
+      <tr class="titulo-grupo"><td colspan="7">Despesas</td></tr>
       ${grupo("despesa").map((l) => linhaTabela(chaveLinha(l), `${l.nome}${l.noPlano ? "" : " (fora do plano)"}`, l.cmp, pendTxt(l))).join("")}
       ${r.semConta ? linhaTabela("semconta", "⏳ Pendentes ainda sem conta", r.semConta.cmp) : ""}
       ${linhaTabela("despesas", "Total das despesas", t.despesas.cmp)}

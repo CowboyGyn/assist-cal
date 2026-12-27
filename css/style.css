@@ -744,6 +744,8 @@ td .ponto { display: inline-block; width: 8px; height: 8px; margin-right: 6px; b
 .fazenda-escolhida { margin: 12px 0 4px; font-weight: 600; }
 .senha-nova { margin: 12px 0; }
 #fazendaPainel .link { display: block; margin: 12px auto; }
+#fazendaPainel .novidades-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin-top: 8px; }
+#fazendaPainel .novidades-botoes .link { margin: 0; }
 .rebanho-topo { display: flex; align-items: center; justify-content: space-between; }
 /* Gráficos (H6, js/ui/graficos.js). Série: verde conferido nos dois temas (validador do dataviz) */
 :root { --serie-1: #008a17; }
@@ -817,7 +819,7 @@ main:has(#fazendaPainel.pc.tela-cheia:not([hidden])) { max-width: none; }
 /* altura da barra verde do topo (fica parada): o que rola até um animal ou cartão para logo abaixo dela */
 :root { --topo-alto: calc(72px + env(safe-area-inset-top)); }
 #fazendaPainel .cartao, #fazendaPainel [data-animal], #rebanhoArea { scroll-margin-top: calc(var(--topo-alto) + 8px); }
-#fazendaPainel.pc .rebanho-area { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+#fazendaPainel.pc .rebanho-area { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); gap: 14px; align-items: start; }
 #fazendaPainel.pc .ficha-lado:not([hidden]) { display: grid; gap: 6px; position: sticky; top: calc(var(--topo-alto) + 12px); max-height: calc(100vh - var(--topo-alto) - 24px);
   overflow: auto; padding: 12px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--fundo); }
 .ficha-lado .ficha { margin-top: 4px; }
@@ -827,7 +829,7 @@ main:has(#fazendaPainel.pc.tela-cheia:not([hidden])) { max-width: none; }
 .rebanho-tabela { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 .rebanho-tabela th { position: sticky; top: 0; background: var(--superficie); z-index: 1; text-align: left; padding: 0; }
 .rebanho-tabela th.num, .rebanho-tabela td.num { text-align: right; white-space: nowrap; }
-.rebanho-tabela td { padding: 6px 8px; border-top: 1px solid var(--borda); white-space: nowrap; }
+.rebanho-tabela td { padding: 6px 5px; border-top: 1px solid var(--borda); white-space: nowrap; }
 .rebanho-tabela .ordenar { white-space: nowrap; }
 .rebanho-tabela tbody tr { cursor: pointer; }
 .rebanho-tabela tbody tr:hover { background: var(--superficie); }
@@ -865,6 +867,11 @@ main:has(#fazendaPainel.pc.tela-cheia:not([hidden])) { max-width: none; }
 .tabela-dre { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
 .tabela-dre td { padding: 4px 2px; border-bottom: 1px solid var(--borda); }
 .tabela-dre td.num { text-align: right; white-space: nowrap; }
+/* títulos das colunas congelados: a 1ª linha das tabelas que rolam dentro do cartão fica no alto */
+.tabela-rolagem > .tabela-dre > tbody:first-child > tr:first-child > td {
+  position: sticky; top: 0; z-index: 2; background: var(--superficie); font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--borda);
+}
 .tabela-dre tr.total td { font-weight: 700; border-top: 2px solid var(--borda); }
 .tabela-dre tr.sub td:first-child { padding-left: 14px; color: var(--texto-suave); }
 /* 📅 Planejar o ano: campos pequenos dentro das tabelas; vazio que falta em vermelho */
@@ -1140,7 +1147,7 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
   [data-piquete-corrigir], [data-piquete-inativar], [data-pastejo-entrada], [data-pastejo-saida],
   [data-pastejo-completar], [data-pastejo-anular], [data-pastejo-altura], [data-altura-anular],
   [data-lote-pastejo], [data-lote-mover], [data-lote-corrigir], [data-lote-inativar],
-  [data-solo-anular], [data-solo-produto], [data-dieta-anular],
+  [data-solo-anular], [data-solo-produto], [data-dieta-anular], .sug-aplicar,
   [data-alimento-corrigir], [data-alimento-preco], [data-alimento-inativar],
   [data-centro-corrigir], [data-centro-inativar], [data-conta-corrigir], [data-conta-inativar],
   [data-bem-corrigir], [data-bem-saida],
@@ -1152,7 +1159,12 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
 #fazendaUso a { font-weight: 600; }
 /* 📊 Planejado × executado */
 .planoexec-tabela tr.escolhida, #planoExecMes tr.escolhida { background: var(--verde-claro); }
+.sug-opcoes tr.escolhida { background: var(--verde-claro); }
+.sug-opcoes td .link { margin: 0; padding: 0; text-align: left; }
+.sug-nomes { display: block; white-space: normal; }
+.sug-lote { margin-top: 10px; }
 .planoexec-tabela td .link { margin: 0; padding: 0; text-align: left; }
+.planoexec-alerta { display: block; margin-top: 2px; font-size: .85em; color: var(--erro); white-space: normal; text-align: center; }
 #planoExecCorpo .rebanho-numeros span { display: block; }
 .lista-alertas { margin: 4px 0; padding-left: 20px; display: grid; gap: 4px; }
 /* Criar uma fazenda nova (no cartão da fazenda) */

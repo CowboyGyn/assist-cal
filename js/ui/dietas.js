@@ -306,7 +306,7 @@ const CAMPOS_ANIMAL = ["pesoKg", "leiteKg", "gorduraPct", "proteinaLeitePct", "d
   "variacaoPesoKg", "diasGestacao", "caminhadaKm", "cmsKg"];
 const CAMPOS_LIMITES = ["fdnMinPct", "fdnForragemMinPct", "concentradoMaxPct", "eeMaxPct", "fdnMaxPctPv"];
 // da exigência calculada, o que fica guardado na dieta (o resto se recalcula)
-const GUARDAR_EXIGENCIA = ["nome", "pesoKg", "leiteKg", "gorduraPct", "proteinaLeitePct", "del", "ecc", "primipara", "diasGestacao",
+export const GUARDAR_EXIGENCIA = ["nome", "pesoKg", "leiteKg", "gorduraPct", "proteinaLeitePct", "del", "ecc", "primipara", "diasGestacao",
   "ganhoKg", "pesoAdultoKg", "cmsKg", "cmsPrevistoKg", "ndtKg", "pbG", "caDietaG", "pDietaG"];
 let calculo = null; // o último Calcular: { dados (para salvar), d (dieta avaliada), ... }
 

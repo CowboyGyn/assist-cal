@@ -1289,6 +1289,29 @@
           <p id="okLeiteLote" class="aviso ok" hidden></p>
           <button type="button" id="btnLeiteLote" class="primario">Lançar</button>
         </div>
+        <div id="fazendaSugestaoLotes" class="cartao" hidden>
+          <strong>🧮 Sugestão de lotes e dietas</strong>
+          <p class="login-texto">Divide as vacas em lactação pelo último controle leiteiro e sugere, para cada lote, a dieta de maior margem (leite − alimentação) com os alimentos da fazenda. Só calcula: nada é gravado.</p>
+          <form id="formSugestao" novalidate>
+            <label class="campo">
+              <span>Máximo de lotes que a estrutura comporta</span>
+              <input id="sugMaxLotes" type="text" inputmode="numeric" autocomplete="off">
+            </label>
+            <label class="campo">
+              <span>Mínimo de vacas por lote</span>
+              <input id="sugMinimo" type="text" inputmode="numeric" autocomplete="off">
+            </label>
+            <label class="campo">
+              <span>Preço do leite (R$/L)</span>
+              <input id="sugPrecoLeite" type="text" inputmode="decimal" autocomplete="off">
+              <small id="sugPrecoInfo" class="animal-cat"></small>
+            </label>
+            <p id="sugAlimentos" class="animal-cat"></p>
+            <button type="submit" id="btnSugCalcular" class="primario">Calcular a sugestão</button>
+          </form>
+          <div id="sugResultado"></div>
+          <p id="okSugestao" class="aviso ok" hidden></p>
+        </div>
         <div id="fazendaLeiteAnalise" class="cartao" hidden>
           <strong>📈 Análise do leite</strong>
           <p id="analiseLeiteSituacao" class="login-texto"></p>

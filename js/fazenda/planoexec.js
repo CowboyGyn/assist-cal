@@ -165,3 +165,21 @@ function compararResultado(plan, exec, corte) {
     base.alerta = { nivel: "⚠️", texto: "resultado abaixo do planejado até o mês passado" };
   return base;
 }
+
+// 📣 alertas do plano do ANO DE HOJE (a versão aprovada mais nova, por competência), para a
+// caixa "Enquanto você estava fora". Cada alerta ganha uma "marca" sem a porcentagem: o mesmo
+// alerta não volta a aparecer depois do "Já vi" só porque o número mudou; volta quando fecha
+// um mês novo, muda a versão do plano ou o alerta muda de tipo. Sem plano aprovado = null.
+export function alertasDoPlano(base, hojeIso) {
+  if (!base?.financeiro) return null;
+  const ano = Number(String(hojeIso).slice(0, 4));
+  const plano = versoesAprovadas(base.planos, ano)[0];
+  if (!plano) return null;
+  const r = compararPlano(plano, base, "competencia", hojeIso);
+  const lista = [...r.alertas];
+  const res = r.totais.resultado.cmp.alerta;
+  if (res) lista.push({ nome: "Resultado", ...res });
+  const semPct = (t) => String(t).replace(/\s*\([^)]*\)/g, "").replace(/\d+%/g, "N%");
+  return { ano, versao: plano.versao, fechados: r.fechados,
+    alertas: lista.map((a) => ({ ...a, marca: `${ano}:${plano.versao}:${r.fechados}:${a.nome}:${a.nivel}:${semPct(a.texto)}` })) };
+}

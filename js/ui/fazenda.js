@@ -19,6 +19,7 @@ import { ligarRecolher, irPara } from "./recolher.js";
 import { ligarComputador } from "./computador.js";
 import { ligarPlanilhaLeite, desenharPlanilhaLeite } from "./leiteplanilha.js";
 import { ligarAnaliseLeite, desenharAnaliseLeite, esconderAnaliseLeite } from "./leiteanalise.js";
+import { ligarSugestaoLotes, desenharSugestaoLotes, esconderSugestaoLotes } from "./sugestaolotes.js";
 import { ligarAnaliseRepro, desenharAnaliseRepro, esconderAnaliseRepro } from "./reproanalise.js";
 import { ligarAnaliseRecria, desenharAnaliseRecria, esconderAnaliseRecria } from "./recriaanalise.js";
 import { ligarAnaliseFinanceira, desenharAnaliseFinanceira, esconderAnaliseFinanceira } from "./financeanalise.js";
@@ -29,6 +30,7 @@ import { ligarBens, desenharBens } from "./bens.js";
 import { ligarFamilia, desenharFamilia } from "./familia.js";
 import { ligarPlanejar, desenharPlanejar } from "./planejar.js";
 import { ligarPlanoExec, desenharPlanoExec } from "./planoexec.js";
+import { alertasDoPlano } from "../fazenda/planoexec.js";
 import { ligarLeiteDiario, desenharLeiteDiario } from "./leitediario.js";
 import { ligarTaxas, htmlCustoTotal } from "./custototal.js";
 import { ligarConciliacao, desenharConciliacao } from "./conciliacao.js";
@@ -374,6 +376,8 @@ async function sairDoModulo() {
   try {
     localStorage.removeItem(CHAVE_PERFIL);
     localStorage.removeItem(CHAVE_ESCOLHIDA);
+    // o "Já vi" dos alertas do plano é de quem saiu
+    for (const k of Object.keys(localStorage)) if (k.startsWith(CHAVE_PLANO_VISTOS)) localStorage.removeItem(k);
   } catch {
     // nada a fazer
   }
@@ -416,6 +420,7 @@ async function carregarRebanho(fazenda) {
   if (!fazenda) {
     esconderPastos();
     esconderAnaliseLeite();
+    esconderSugestaoLotes();
     esconderAnaliseRepro();
     esconderAnaliseRecria();
     esconderAnaliseFinanceira();
@@ -514,13 +519,14 @@ async function desenharTudo(fazenda) {
   await desenharDocumentos(documentos);
   desenharConsultas({ rebanho, despesas, gerencial, gastos }, CATEGORIAS);
   desenharColar(colar, cadastros, rebanho, await minhaFila());
-  desenharNovidades(novidades?.valor || []);
+  desenharNovidades(novidades?.valor || [], planejamento);
   copiaHistorico = historico || null;
   desenharRebanho(rebanho);
   desenharManejo(manejo);
   await desenharPastos(pastos, rebanho);
   desenharAnalisePastos(pastos);
   await desenharDietas(dietas);
+  desenharSugestaoLotes({ rebanho, historico, pastos, dietas });
   await desenharControleLeite();
   if (rebanho) desenharAnaliseLeite(historico || null, rebanho);
   if (rebanho) desenharAnaliseRepro(historico || null, rebanho);
@@ -1774,22 +1780,60 @@ function mostrarResultado(r) {
 }
 
 // O que os outros lançaram (script 50). Fica no aparelho até tocar em "Já vi".
-function desenharNovidades(lista) {
+// Junto, os alertas do 📊 Planejado × executado (calculados da cópia do 📅 Planejamento, só o
+// financeiro): o "Já vi" guarda a marca de cada alerta neste aparelho e ele só volta quando
+// muda de tipo, fecha um mês novo ou muda a versão do plano.
+const CHAVE_PLANO_VISTOS = "minha-fazenda:plano-vistos:";
+let alertasPlanoNaTela = [];
+let novidadesNaTela = [];
+
+function planoVistos(fazenda) {
+  try { return new Set(JSON.parse(localStorage.getItem(CHAVE_PLANO_VISTOS + fazenda) || "[]")); } catch { return new Set(); }
+}
+
+function desenharNovidades(lista, planejamento) {
   const caixa = $("syncNovidades");
-  if (!lista.length) {
+  novidadesNaTela = lista;
+  if (planejamento !== undefined) {
+    const base = planejamento?.valor?.plano;
+    const r = base ? alertasDoPlano(base, base.hoje) : null;
+    const vistos = planoVistos(fazendaDoRebanho);
+    alertasPlanoNaTela = r ? r.alertas.filter((a) => !vistos.has(a.marca)).map((a) => ({ ...a, ano: r.ano })) : [];
+  }
+  const plano = alertasPlanoNaTela;
+  if (!lista.length && !plano.length) {
     caixa.innerHTML = "";
     return;
   }
-  caixa.innerHTML = `<div class="aviso ok">
-      <strong>📣 Enquanto você estava fora (${lista.length}):</strong>
-      ${lista.map((n) => `<br><span class="animal-cat">${quando(n.quando)} · ${escapar(n.quem)}:</span> ${escapar(n.texto)}`).join("")}
-      <br><button type="button" class="link" id="btnJaVi">Já vi</button>
+  const partes = [];
+  if (lista.length) {
+    partes.push(`<strong>📣 Enquanto você estava fora (${lista.length}):</strong>
+      ${lista.map((n) => `<br><span class="animal-cat">${quando(n.quando)} · ${escapar(n.quem)}:</span> ${escapar(n.texto)}`).join("")}`);
+  }
+  if (plano.length) {
+    partes.push(`<strong>📊 Planejado × executado ${plano[0].ano} (${plano.length}):</strong>
+      ${plano.map((a) => `<br>${a.nivel} <b>${escapar(a.nome)}</b>: ${escapar(a.texto)}`).join("")}`);
+  }
+  const ver = plano.length ? `<button type="button" class="link" id="btnVerPlano">Ver no 📊 Planejado × executado</button>` : "";
+  caixa.innerHTML = `<div class="aviso ok">${partes.join("<br><br>")}
+      <div class="novidades-botoes">${ver}<button type="button" class="link" id="btnJaVi">Já vi</button></div>
     </div>`;
 }
 
 $("syncNovidades").addEventListener("click", async (e) => {
+  if (e.target.id === "btnVerPlano") {
+    irPara($("fazendaPlanoExec"), { block: "start", behavior: "smooth" });
+    return;
+  }
   if (e.target.id !== "btnJaVi" || !fazendaDoRebanho) return;
-  await jaViNovidades(fazendaDoRebanho);
+  if (alertasPlanoNaTela.length) {
+    const vistos = planoVistos(fazendaDoRebanho);
+    for (const a of alertasPlanoNaTela) vistos.add(a.marca);
+    // guarda só as marcas mais recentes (não cresce para sempre)
+    try { localStorage.setItem(CHAVE_PLANO_VISTOS + fazendaDoRebanho, JSON.stringify([...vistos].slice(-300))); } catch { /* sem espaço: volta a mostrar */ }
+    alertasPlanoNaTela = [];
+  }
+  if (novidadesNaTela.length) await jaViNovidades(fazendaDoRebanho);
   desenharNovidades([]);
 });
 
@@ -2040,6 +2084,13 @@ ligarTaxas({
 });
 
 ligarAnaliseLeite({ hoje: hojeIso, rotulo, dataBr, numBr, quando });
+ligarSugestaoLotes({
+  hoje: hojeIso, dataBr, fazenda: () => fazendaDoRebanho,
+  depoisDeLancar: async () => {
+    await desenharTudo(fazendaDoRebanho);
+    if (navigator.onLine) await atualizarRebanho(fazendaDoRebanho);
+  },
+});
 ligarAnaliseRepro({ hoje: hojeIso, rotulo, dataBr, numBr, quando, categorias: CATEGORIAS });
 ligarAnaliseRecria({ hoje: hojeIso, rotulo, dataBr, numBr, quando, categorias: CATEGORIAS, ordem: ORDEM });
 ligarAnaliseFinanceira({ hoje: hojeIso, numBr, quando, brl });

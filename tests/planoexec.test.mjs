@@ -109,3 +109,28 @@ test("o plano inteiro: linhas, conta fora do plano, sem conta, leite e chave com
   assert.equal(cx.leite.exec[0], 0);
   assert.equal(cx.leite.exec[1], 24000);
 });
+
+test("alertas do plano para o 📣", async () => {
+  const { alertasDoPlano } = await import("../js/fazenda/planoexec.js");
+  const base = {
+    financeiro: true, contas,
+    planos: [{ ano: 2026, versao: 0, situacao: "aprovado",
+      linhas: [{ codigo: "2.04.01", nivel: "grupo", valores: Array(12).fill(1000) }], leite: [] }],
+    executado: [{ m: "2026-01", c: "2.04.01.01", ap: 1500, pe: 0, cx: 0 }],
+    leite: [],
+  };
+  const a = alertasDoPlano(base, "2026-02-10");
+  assert.equal(a.ano, 2026);
+  const diesel = a.alertas.find((x) => x.nome === "Combustível");
+  assert.equal(diesel.nivel, "🚨");
+  assert.ok(!/\d+%/.test(diesel.marca), "a marca não leva a porcentagem");
+  // mesmo alerta com outro número = mesma marca
+  const b = alertasDoPlano({ ...base, executado: [{ m: "2026-01", c: "2.04.01.01", ap: 1700, pe: 0, cx: 0 }] }, "2026-02-10");
+  assert.equal(b.alertas.find((x) => x.nome === "Combustível").marca, diesel.marca);
+  // mês novo fechado = marca nova
+  const c = alertasDoPlano({ ...base, executado: [...base.executado, { m: "2026-02", c: "2.04.01.01", ap: 1000, pe: 0, cx: 0 }] }, "2026-03-10");
+  assert.notEqual(c.alertas.find((x) => x.nome === "Combustível").marca, diesel.marca);
+  // sem plano do ano, ou quem não é do financeiro = nada
+  assert.equal(alertasDoPlano(base, "2027-02-10"), null);
+  assert.equal(alertasDoPlano({ ...base, financeiro: false }, "2026-02-10"), null);
+});
