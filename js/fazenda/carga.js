@@ -199,6 +199,14 @@ export async function baixarEstoque(fazenda) {
   return estoque;
 }
 
+// Fechamento da safra (script 123): safras da fazenda com o custo, os lançamentos e os fechamentos.
+// Quem não é do financeiro recebe {financeiro: false}.
+export async function baixarSafra(fazenda) {
+  const safra = await chamar("safra_app", { p_fazenda_id: fazenda });
+  await guardar(fazenda, "safra", safra);
+  return safra;
+}
+
 // Mão de obra da família (script 106): pessoas, valores com "vale desde" e o valor do mês.
 // Quem não é do financeiro recebe {financeiro: false}.
 export async function baixarFamilia(fazenda) {
@@ -281,6 +289,7 @@ export async function baixarTudo(fazenda) {
     baixarInventario(fazenda),
     baixarBens(fazenda),
     baixarEstoque(fazenda),
+    baixarSafra(fazenda),
     baixarFamilia(fazenda),
     baixarDietas(fazenda),
     baixarColar(fazenda),

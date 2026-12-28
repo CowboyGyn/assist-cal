@@ -6,6 +6,7 @@ import { montarPacote, CHAVE_LEVOU } from "./migrar.js";
 import { $ } from "./ui/comum.js";
 import { ligarTema } from "./tema.js";
 import { ligarVerSenha } from "./ui/versenha.js";
+import { ligarProcuraLista } from "./ui/procuralista.js";
 import { TERMOS_VERSAO, APP_URL, ENDERECO_ANTIGO } from "./config.js";
 import {
   iniciarLogin,
@@ -33,6 +34,7 @@ import { sairDoMinhaFazenda, linkDeSenha } from "./ui/fazenda.js";
 
 ligarTema();
 ligarVerSenha();
+ligarProcuraLista();
 
 const ROTAS = {
   "": { tela: "tela-inicio", titulo: "Assist Cal" },

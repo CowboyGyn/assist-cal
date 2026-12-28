@@ -167,6 +167,21 @@ select:disabled { opacity: 0.6; }
 }
 .ver-senha[aria-pressed="true"] { color: var(--verde); }
 .ver-senha[aria-pressed="true"] .risco { display: none; }
+/* 🔎 Procurar dentro das listas (js/ui/procuralista.js) */
+.lista-procura { display: flex; gap: 6px; align-items: stretch; width: 100%; min-width: 0; }
+.lista-procura > select { flex: 1; min-width: 0; }
+.botao-procura { flex: none; width: 46px; min-height: 46px; padding: 0; border: 1px solid var(--borda); border-radius: 10px;
+  background: var(--superficie); color: var(--texto); font-size: 1.05rem; cursor: pointer; }
+.botao-procura:hover, .botao-procura:focus-visible { border-color: var(--verde); }
+.procura-painel { position: absolute; z-index: 50; display: grid; gap: 6px; padding: 8px; border: 1px solid var(--borda);
+  border-radius: 12px; background: var(--superficie); color: var(--texto); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
+.procura-opcoes { display: grid; max-height: 300px; overflow-y: auto; }
+.procura-opcao { display: block; width: 100%; height: auto; min-height: 40px; padding: 8px 10px; line-height: 1.35; white-space: normal; border: 0; border-radius: 8px;
+  background: transparent; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.procura-opcao:hover, .procura-opcao:focus-visible { background: var(--borda); outline: none; }
+.procura-opcao.escolhida { font-weight: 700; color: var(--verde); }
+.procura-opcao small { color: var(--texto-suave); }
+.procura-nada { margin: 6px 4px; color: var(--texto-suave); }
 button.link {
   justify-self: center;
   padding: 8px;
@@ -741,6 +756,7 @@ td .ponto { display: inline-block; width: 8px; height: 8px; margin-right: 6px; b
 .opcao-fazenda { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--borda);
   border-radius: 10px; background: var(--superficie); }
 .opcao-fazenda input { width: 20px; height: 20px; min-height: 0; padding: 0; margin: 0; flex: none; border-radius: 50%; accent-color: var(--verde); }
+.opcao-fazenda .dono-fazenda { color: var(--texto-suave); font-size: 0.85em; }
 .fazenda-escolhida { margin: 12px 0 4px; font-weight: 600; }
 .senha-nova { margin: 12px 0; }
 #fazendaPainel .link { display: block; margin: 12px auto; }
@@ -1142,6 +1158,7 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
   #btnInvValores, #btnInvFoto, #formInvValores,
   #btnNovoBem, #formBem, #formBemSaida,
   .estoque-botoes, #formEstoqueLigar, #formEstoqueItem, #formEstoqueContagem, #formEstoqueInicial, #formEstoqueProduto,
+  #formSafra, [data-safra-fechar], [data-safra-anular],
   #btnNovaPessoaFamilia, #formFamilia, #formFamiliaFim, #formTaxa, #formLeiteDia, #formLeiteDiaAnular,
   /* botões desenhados nas listas */
   [data-revisar], [data-rejeitar], [data-recado-lancar], [data-lancar], [data-ignorar],
@@ -1197,6 +1214,8 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
 #animaisLoteCorpo tr.lote-msg td { white-space: normal; text-align: left; font-size: 0.9rem; }
 #animaisLoteCorpo .link { min-height: 0; padding: 2px 8px; }
 /* 📦 Estoque */
+.safra-produto { border: 1px dashed var(--borda, #ccc); border-radius: 10px; padding: 10px; margin: 8px 0; display: grid; gap: 6px; }
+.safra-silo { display: grid; gap: 6px; padding: 6px 0 6px 12px; border-left: 3px solid var(--borda, #ccc); }
 .estoque-grupos { display: grid; gap: 4px; }
 .estoque-grupos label { display: flex; gap: 8px; align-items: center; }
 .estoque-grupos input { width: auto; }

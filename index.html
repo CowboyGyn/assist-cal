@@ -2524,6 +2524,25 @@
             <button type="button" id="btnEstoqueLigar" class="primario">📦 Ligar o controle de estoque</button>
           </div>
         </div>
+        <div id="fazendaSafra" class="cartao" hidden>
+          <strong>🌾 Fechamento da safra</strong>
+          <p class="login-texto">O custo de uma safra (centro de custo do tipo <b>safra</b>) fica <b>fora</b> do DRE até ela ser fechada. Ao fechar, você diz quanto produziu e o custo vira o custo da silagem (ou de cada produto): com o 📦 Estoque ligado, entra no estoque e chega ao DRE pelo consumo; sem estoque, entra no DRE em partes iguais nos meses de uso.</p>
+          <p id="safraSituacao" class="login-texto"></p>
+          <div id="safraLista"></div>
+          <form id="formSafra" class="pastos-form" novalidate hidden>
+            <strong id="tituloSafra">Fechar a safra</strong>
+            <input name="centro_id" type="hidden">
+            <p id="safraCusto" class="login-texto"></p>
+            <label class="campo"><span>Data do fechamento (fim da colheita)</span><input name="data" type="date"></label>
+            <div id="safraProdutos"></div>
+            <button type="button" id="btnSafraMaisProduto" class="link">➕ Outro produto desta safra</button>
+            <label class="campo"><span>Observação (opcional)</span><input name="observacao" type="text" maxlength="200" autocomplete="off"></label>
+            <div id="safraPrevia"></div>
+            <button type="submit" class="primario">🌾 Fechar a safra</button>
+            <button type="button" id="btnSafraCancelar" class="link">Cancelar</button>
+          </form>
+          <p id="okSafra" class="aviso ok" hidden></p>
+        </div>
         <div id="fazendaPlanejar" class="cartao" hidden>
           <strong>📅 Planejar o ano</strong>
           <p class="login-texto">O plano de receitas e despesas do ano, com o leite projetado pelo rebanho da fazenda (partos, secagens, descarte, novilhas que vão parir). Os números sugeridos vêm do histórico da fazenda pela <b>mediana</b>; tudo pode ser mudado.</p>
