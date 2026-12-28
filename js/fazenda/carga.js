@@ -190,6 +190,15 @@ export async function baixarBens(fazenda) {
   return bens;
 }
 
+// Controle de estoque (scripts 117 a 120): refaz o mês a mês no banco (as dietas, os lotes e o mês
+// mudam fora do estoque) e baixa tudo. Quem não é do financeiro recebe {financeiro: false}.
+export async function baixarEstoque(fazenda) {
+  await chamar("atualizar_estoque", { p_fazenda_id: fazenda }).catch(() => null);
+  const estoque = await chamar("estoque_app", { p_fazenda_id: fazenda });
+  await guardar(fazenda, "estoque", estoque);
+  return estoque;
+}
+
 // Mão de obra da família (script 106): pessoas, valores com "vale desde" e o valor do mês.
 // Quem não é do financeiro recebe {financeiro: false}.
 export async function baixarFamilia(fazenda) {
@@ -271,6 +280,7 @@ export async function baixarTudo(fazenda) {
     baixarPastos(fazenda),
     baixarInventario(fazenda),
     baixarBens(fazenda),
+    baixarEstoque(fazenda),
     baixarFamilia(fazenda),
     baixarDietas(fazenda),
     baixarColar(fazenda),

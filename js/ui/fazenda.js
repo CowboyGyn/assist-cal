@@ -7,7 +7,7 @@ import { TERMOS_FAZENDA_VERSAO } from "../config.js";
 import { ler, apagarTudo, lerFila } from "../fazenda/local.js";
 import { lancar, sincronizar, descartar, jaViNovidades, definirBloqueio } from "../fazenda/sincronizar.js";
 import { avisoDoUso, linksContato } from "../fazenda/uso.js";
-import { GERAL, baixarInventario, baixarCadastros, baixarRecados, baixarDespesas, baixarGerencial, baixarFluxo, baixarConciliacao, baixarFinanceiro, baixarBens, baixarFamilia, baixarPlanejamento } from "../fazenda/carga.js";
+import { GERAL, baixarInventario, baixarCadastros, baixarRecados, baixarDespesas, baixarGerencial, baixarFluxo, baixarConciliacao, baixarFinanceiro, baixarBens, baixarEstoque, baixarFamilia, baixarPlanejamento } from "../fazenda/carga.js";
 import { calcularDre, mesesDoDre } from "../fazenda/dre.js";
 import { montarParcelas } from "../fazenda/parcelas.js";
 import { pegarLocal, gpsLigado, ligarGps } from "../fazenda/gps.js";
@@ -27,6 +27,8 @@ import { ligarAnalisePastos, desenharAnalisePastos, esconderAnalisePastos } from
 import { ligarCentros, desenharCentros } from "./centros.js";
 import { ligarContas, desenharContas } from "./contas.js";
 import { ligarBens, desenharBens } from "./bens.js";
+import { ligarEstoque, desenharEstoque } from "./estoque.js";
+import { contaNoEstoque, produtoParecido, quantidadeSugerida, lerConversao } from "../fazenda/estoque.js";
 import { ligarFamilia, desenharFamilia } from "./familia.js";
 import { ligarPlanejar, desenharPlanejar } from "./planejar.js";
 import { ligarPlanoExec, desenharPlanoExec } from "./planoexec.js";
@@ -501,13 +503,13 @@ function desenharUso(fazenda, cadastros) {
 
 async function desenharTudo(fazenda) {
   const lerCopia = (f, assunto) => ler(f, assunto).catch(() => undefined);
-  let [rebanho, despesas, plano, cadastros, gerencial, novidades, historico, manejo, gastos, fluxo, recados, pastos, inventario, dietas, documentos, colar, conciliacao, financeiro, bens, familia, planejamento, leiteDiario] = await Promise.all([
+  let [rebanho, despesas, plano, cadastros, gerencial, novidades, historico, manejo, gastos, fluxo, recados, pastos, inventario, dietas, documentos, colar, conciliacao, financeiro, bens, familia, planejamento, leiteDiario, estoque] = await Promise.all([
     lerCopia(fazenda, "rebanho"), lerCopia(fazenda, "despesas"), lerCopia(GERAL, "plano"), lerCopia(fazenda, "cadastros"),
     lerCopia(fazenda, "gerencial"), lerCopia(fazenda, "novidades"), lerCopia(fazenda, "historico"), lerCopia(fazenda, "manejo"),
     lerCopia(fazenda, "gastos"), lerCopia(fazenda, "fluxo"), lerCopia(fazenda, "recados"), lerCopia(fazenda, "pastos"),
     lerCopia(fazenda, "inventario"), lerCopia(fazenda, "dietas"), lerCopia(fazenda, "documentos"), lerCopia(fazenda, "colar"),
     lerCopia(fazenda, "conciliacao"), lerCopia(fazenda, "financeiro"), lerCopia(fazenda, "bens"), lerCopia(fazenda, "familia"),
-    lerCopia(fazenda, "planejamento"), lerCopia(fazenda, "leite_diario"),
+    lerCopia(fazenda, "planejamento"), lerCopia(fazenda, "leite_diario"), lerCopia(fazenda, "estoque"),
   ]);
   if (fazendaDoRebanho !== fazenda) return; // trocou de fazenda no meio
   // centros de custo DESTA fazenda (script 85): ativos nas listas de escolha, todos para mostrar o nome
@@ -542,7 +544,7 @@ async function desenharTudo(fazenda) {
   preencherDespesa(plano);
   desenharUso(fazenda, cadastros);
   await desenharLocal(cadastros);
-  await desenharDespesas(despesas, plano, cadastros);
+  await desenharDespesas(despesas, plano, cadastros, estoque);
   desenharGerencial(gerencial);
   desenharAnaliseFinanceira(gerencial);
   copiaGastos = gastos || null;
@@ -554,6 +556,7 @@ async function desenharTudo(fazenda) {
   desenharCentros(cadastros);
   desenharContas(cadastros, gerencial);
   desenharBens(bens, plano);
+  desenharEstoque(estoque, plano, dietas);
   desenharFamilia(familia, plano);
   desenharPlanejar(planejamento, leiteDiario);
   desenharPlanoExec(planejamento);
@@ -1062,14 +1065,15 @@ const NOME_FORMA = { transferencia: "transferência", cartao: "cartão", debito_
 let despesaAberta = null; // nº da despesa com a revisão aberta
 let copiaDespesas = null; // { despesas, contas, financeiro, plano, centros } da última vez que desenhou
 
-async function desenharDespesas(copia, plano, cadastros) {
+async function desenharDespesas(copia, plano, cadastros, estoque) {
   const situacao = $("despesasSituacao");
   if (!copia) {
     situacao.textContent = navigator.onLine ? "Baixando..." : "📴 Ainda não baixadas neste aparelho.";
     $("despesasLista").innerHTML = "";
   } else {
     const { despesas, contas, financeiro } = copia.valor;
-    copiaDespesas = { despesas, contas, financeiro, plano: plano?.valor.plano || [], centros: plano?.valor.centros || [] };
+    copiaDespesas = { despesas, contas, financeiro, plano: plano?.valor.plano || [], centros: plano?.valor.centros || [],
+      estoque: estoque?.valor?.config?.ativo ? estoque.valor : null };
     // o que já está na fila para cada despesa (aprovação/rejeição esperando subir)
     const naFila = {};
     for (const i of await minhaFila()) {
@@ -1114,7 +1118,10 @@ async function desenharDespesas(copia, plano, cadastros) {
         ${(aberta.alertas || []).map((x) => `<p class="animal-alerta">⚠️ ${escapar(x)}</p>`).join("")}
         ${formRevisar(aberta)}`
       : `<p class="animal-cat">← Escolha uma despesa na lista para revisar e aprovar.</p>`;
-    if (despesaAberta) desenharParcelas(document.querySelector(`form[data-despesa="${despesaAberta}"]`));
+    if (despesaAberta) {
+      desenharParcelas(document.querySelector(`form[data-despesa="${despesaAberta}"]`));
+      ajustarEstoqueRevisar(document.querySelector(`form[data-despesa="${despesaAberta}"]`));
+    }
   }
   desenharResumoCadastros(copia, plano, cadastros);
 }
@@ -1141,6 +1148,7 @@ function formRevisar(d) {
         <span class="animal-cat">${i.quantidade ? `${numBr(i.quantidade)} ${escapar(i.unidade || "")} · ` : ""}R$ ${brl(i.valor)}${i.sugerido_pela_ia ? " · conta sugerida pela IA" : ""}</span>
         <label class="campo"><span>Conta</span><select name="conta-${i.id}">${opcoes(contasDespesa, i.conta_id, (c) => `${c.codigo} ${c.nome}`, "— escolha a conta —")}</select></label>
         <label class="campo"><span>Centro</span><select name="centro-${i.id}">${opcoes(centros, i.centro_custo_id, (c) => c.nome, "— escolha o centro —")}</select></label>
+        ${blocoEstoque(d, i)}
       </div>`)
     .join("");
   return `<form class="revisar" data-despesa="${d.id}" novalidate>
@@ -1161,6 +1169,80 @@ function formRevisar(d) {
       <p class="erro erro-form" role="alert"></p>
       <button type="button" class="link" data-fechar="1">Fechar sem decidir</button>
     </form>`;
+}
+
+// 📦 Estoque (script 118): item de conta com estoque pede o produto e a quantidade que entrou.
+// O bloco aparece/some conforme a conta escolhida (ajustarEstoqueRevisar).
+const UNIDADES_ESTOQUE = ["kg", "g", "l", "ml", "dose", "un", "frasco", "saco", "m", "t"];
+function blocoEstoque(d, i) {
+  const est = copiaDespesas.estoque;
+  if (!est || d.data_emissao < est.config.inicio) return "";
+  const ativos = (est.produtos || []).filter((p) => p.ativo);
+  const sug = produtoParecido(ativos, i.descricao, i.conta_id);
+  const qtd = sug ? quantidadeSugerida(sug, i.quantidade, i.unidade) : null;
+  return `<div class="estoque-item" data-estoque-de="${i.id}" hidden>
+      <strong>📦 Entrada no estoque</strong>
+      <label class="campo"><span>Produto</span><select name="estoque-prod-${i.id}">
+        ${ativos.map((p) => `<option value="${p.id}"${p.id === sug?.id ? " selected" : ""}>${escapar(p.nome)} (${escapar(p.unidade)})</option>`).join("")}
+        <option value="novo"${sug ? "" : " selected"}>➕ Produto novo</option></select></label>
+      <label class="campo" data-estoque-novo><span>Nome do produto novo</span><input name="estoque-nome-${i.id}" type="text" maxlength="60" autocomplete="off" value="${sug ? "" : escapar((i.descricao || "").slice(0, 60))}"></label>
+      <label class="campo" data-estoque-novo><span>Unidade do produto novo</span><select name="estoque-un-${i.id}">${UNIDADES_ESTOQUE.map((u) => `<option value="${u}">${u}</option>`).join("")}</select></label>
+      <label class="campo"><span data-estoque-rotulo>Quantidade que entrou</span><input name="estoque-qtd-${i.id}" type="text" inputmode="decimal" autocomplete="off" value="${qtd != null ? numBr(qtd) : ""}"></label>
+      <span class="animal-cat" data-estoque-dica></span>
+      <label class="campo"><span>Lembrar a conversão (opcional)</span><input name="estoque-conv-${i.id}" type="text" maxlength="40" autocomplete="off" placeholder="ex.: saco = 40 (1 saco tem 40 kg)"></label>
+    </div>`;
+}
+
+function ajustarEstoqueRevisar(form) {
+  const est = copiaDespesas?.estoque;
+  if (!form || !est) return;
+  const d = copiaDespesas.despesas.find((x) => x.id === Number(form.dataset.despesa));
+  for (const bloco of form.querySelectorAll("[data-estoque-de]")) {
+    const id = Number(bloco.dataset.estoqueDe);
+    const i = d?.despesa_itens.find((x) => x.id === id);
+    const conta = copiaDespesas.plano.find((c) => c.id === Number(form[`conta-${id}`].value));
+    bloco.hidden = !conta || !contaNoEstoque(conta.codigo, est.config.grupos);
+    const prod = form[`estoque-prod-${id}`].value;
+    const novo = prod === "novo";
+    bloco.querySelectorAll("[data-estoque-novo]").forEach((el) => { el.hidden = !novo; });
+    const p = novo ? { unidade: form[`estoque-un-${id}`].value, conversoes: {} } : (est.produtos || []).find((x) => x.id === Number(prod));
+    bloco.querySelector("[data-estoque-rotulo]").textContent = `Quantidade que entrou (em ${p?.unidade || ""})`;
+    const sug = quantidadeSugerida(p, i?.quantidade, i?.unidade);
+    bloco.querySelector("[data-estoque-dica]").textContent = i?.quantidade
+      ? `Na nota: ${numBr(i.quantidade)} ${i.unidade || ""}.${sug != null ? ` Pela conversão: ${numBr(sug)} ${p.unidade}.` : " Escreva o total na unidade do produto; se quiser, lembre a conversão."}`
+      : "";
+  }
+}
+
+// lê o bloco do estoque de um item; erro = aviso no campo e null
+function lerEstoqueItem(form, id) {
+  const bloco = form.querySelector(`[data-estoque-de="${id}"]`);
+  if (!bloco || bloco.hidden) return undefined;
+  const ler = (t) => {
+    const x = String(t ?? "").trim();
+    if (!x) return null;
+    const v = Number(x.replace(/\./g, "").replace(",", "."));
+    return Number.isNaN(v) ? NaN : v;
+  };
+  const est = {};
+  if (form[`estoque-prod-${id}`].value === "novo") {
+    const nome = form[`estoque-nome-${id}`].value.trim().replace(/\s+/g, " ");
+    if (nome.length < 2) { avisoPerto(form[`estoque-nome-${id}`], "Escreva o nome do produto novo do estoque.", { area: form }); return null; }
+    est.produto_novo = { nome, unidade: form[`estoque-un-${id}`].value };
+  } else {
+    est.produto_id = Number(form[`estoque-prod-${id}`].value);
+  }
+  const q = ler(form[`estoque-qtd-${id}`].value);
+  if (!(q > 0)) { avisoPerto(form[`estoque-qtd-${id}`], "Escreva a quantidade que entrou no estoque.", { area: form }); return null; }
+  est.quantidade = q;
+  try {
+    const conv = lerConversao(form[`estoque-conv-${id}`].value);
+    if (conv) est.conversao = conv;
+  } catch (erro) {
+    avisoPerto(form[`estoque-conv-${id}`], erro.message, { area: form });
+    return null;
+  }
+  return est;
 }
 
 // Lista das parcelas (data de cada uma pode ser trocada; o valor é dividido igual).
@@ -1211,6 +1293,13 @@ listaDespesas.addEventListener("click", async (e) => {
 listaDespesas.addEventListener("input", (e) => {
   if (e.target.name === "qtd" || e.target.name === "primeiro") desenharParcelas(e.target.closest("form"));
 });
+listaDespesas.addEventListener("change", (e) => {
+  const nome = e.target.name || "";
+  if (!/^(conta|estoque-prod|estoque-un)-/.test(nome)) return;
+  const form = e.target.closest("form.revisar");
+  if (nome.startsWith("estoque-")) form[`estoque-qtd-${nome.split("-").pop()}`].value = "";
+  ajustarEstoqueRevisar(form);
+});
 
 listaDespesas.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1225,6 +1314,12 @@ listaDespesas.addEventListener("submit", async (e) => {
   if (itens.some((i) => !i.conta_id || !i.centro_custo_id)) {
     erro.textContent = "Escolha a conta e o centro de todos os itens.";
     return;
+  }
+  limparAvisos(form);
+  for (const i of itens) {
+    const est = lerEstoqueItem(form, i.id);
+    if (est === null) return;
+    if (est) i.estoque = est;
   }
   const datas = [...form.querySelectorAll(".parcelas-lista input")];
   if (datas.some((x) => !x.value)) {
@@ -2045,6 +2140,17 @@ ligarBens({
   depoisDeMudar: async () => {
     const fazenda = fazendaDoRebanho;
     await baixarBens(fazenda).catch(() => {});
+    await desenharTudo(fazenda);
+  },
+});
+
+// 📦 estoque (scripts 117 a 120): direto no banco; mudou = baixa de novo o estoque e o que usa o custo
+ligarEstoque({
+  fazenda: () => fazendaDoRebanho,
+  quando,
+  depoisDeMudar: async () => {
+    const fazenda = fazendaDoRebanho;
+    await Promise.allSettled([baixarEstoque(fazenda), baixarGerencial(fazenda), baixarPlanejamento(fazenda), baixarDespesas(fazenda)]);
     await desenharTudo(fazenda);
   },
 });

@@ -1141,6 +1141,7 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
   #btnTransferir, #formTransferir, #btnNovoCentro, #formCentro, #btnNovaConta, #formConta,
   #btnInvValores, #btnInvFoto, #formInvValores,
   #btnNovoBem, #formBem, #formBemSaida,
+  .estoque-botoes, #formEstoqueLigar, #formEstoqueItem, #formEstoqueContagem, #formEstoqueInicial, #formEstoqueProduto,
   #btnNovaPessoaFamilia, #formFamilia, #formFamiliaFim, #formTaxa, #formLeiteDia, #formLeiteDiaAnular,
   /* botões desenhados nas listas */
   [data-revisar], [data-rejeitar], [data-recado-lancar], [data-lancar], [data-ignorar],
@@ -1151,6 +1152,7 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
   [data-alimento-corrigir], [data-alimento-preco], [data-alimento-inativar],
   [data-centro-corrigir], [data-centro-inativar], [data-conta-corrigir], [data-conta-inativar],
   [data-bem-corrigir], [data-bem-saida],
+  [data-estoque-item], [data-estoque-produto], [data-estoque-inativar], [data-estoque-anular],
   [data-familia-valor], [data-familia-corrigir], [data-familia-fim], [data-taxa], [data-leite-dia-anular],
   [data-anular], [data-conc], [data-pag]
 ) { display: none !important; }
@@ -1194,3 +1196,12 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
 #animaisLoteCorpo tr.lote-erro td input { border-color: var(--erro, #c62828); }
 #animaisLoteCorpo tr.lote-msg td { white-space: normal; text-align: left; font-size: 0.9rem; }
 #animaisLoteCorpo .link { min-height: 0; padding: 2px 8px; }
+/* 📦 Estoque */
+.estoque-grupos { display: grid; gap: 4px; }
+.estoque-grupos label { display: flex; gap: 8px; align-items: center; }
+.estoque-grupos input { width: auto; }
+.estoque-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.estoque-alerta { display: block; font-size: .85em; color: var(--erro); white-space: normal; }
+#estoqueMes td, #estoqueMes th { white-space: nowrap; }
+#estoqueContagemItens .revisar-linha, #estoqueInicialItens .revisar-linha { align-items: end; }
+.estoque-item { display: grid; gap: 6px; margin-top: 4px; padding: 8px; border: 1px dashed var(--borda); border-radius: 8px; }

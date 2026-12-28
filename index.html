@@ -2453,6 +2453,77 @@
           <p id="okBem" class="aviso ok" hidden></p>
           <button type="button" id="btnNovoBem" class="secundario">➕ Novo item</button>
         </div>
+        <div id="fazendaEstoque" class="cartao" hidden>
+          <strong>📦 Estoque</strong>
+          <p class="login-texto">Para quem quer acompanhar o estoque <b>mês a mês</b>: a nota aprovada vira <b>entrada</b> no estoque e o custo do mês passa a ser o que <b>saiu</b> (pelo custo médio). Saiu = tinha + entrou − sobrou na contagem do fim do mês; sem contagem, o app estima pelas dietas. Quem não liga continua com o custo pela nota.</p>
+          <p id="estoqueSituacao" class="login-texto"></p>
+          <form id="formEstoqueLigar" class="pastos-form" novalidate hidden>
+            <strong id="tituloEstoqueLigar">Ligar o controle de estoque</strong>
+            <label id="estoqueInicioCampo" class="campo"><span>Mês de início (o estoque começa no dia 1º)</span><input name="inicio" type="month"></label>
+            <p class="login-texto">Notas de antes do início ficam pelo custo da nota. No início você conta o que tem (contagem inicial com o valor). O mês de início não muda depois.</p>
+            <strong>Grupos de contas com estoque</strong>
+            <div id="estoqueGrupos" class="estoque-grupos"></div>
+            <button type="submit" class="primario">Salvar</button>
+            <button type="button" id="btnEstoqueLigarCancelar" class="link">Cancelar</button>
+          </form>
+          <div id="estoquePendentes"></div>
+          <form id="formEstoqueItem" class="pastos-form" novalidate hidden>
+            <strong id="tituloEstoqueItem">Dizer o produto</strong>
+            <input name="item_id" type="hidden">
+            <label class="campo"><span>Produto do estoque</span><select name="produto_id"></select></label>
+            <label class="campo" data-estoque-novo><span>Nome do produto novo</span><input name="novo_nome" type="text" maxlength="60" autocomplete="off"></label>
+            <label class="campo" data-estoque-novo><span>Unidade do produto novo</span><select name="novo_unidade"></select></label>
+            <label class="campo"><span id="estoqueItemQtdRotulo">Quantidade que entrou</span><input name="quantidade" type="text" inputmode="decimal" autocomplete="off"></label>
+            <p id="estoqueItemDica" class="login-texto"></p>
+            <label class="campo"><span>Lembrar a conversão (opcional)</span><input name="conv" type="text" maxlength="40" autocomplete="off" placeholder="ex.: saco = 40 (1 saco tem 40 kg)"></label>
+            <button type="submit" class="primario">Salvar</button>
+            <button type="button" id="btnEstoqueItemCancelar" class="link">Cancelar</button>
+          </form>
+          <div id="estoqueMes"></div>
+          <section id="estoqueGraficoArea" hidden><h4 class="analise-titulo">Consumo do estoque por mês (R$)</h4><div id="graficoEstoque"></div></section>
+          <form id="formEstoqueContagem" class="pastos-form" novalidate hidden>
+            <strong>🧮 Contagem do fim do mês</strong>
+            <label class="campo"><span>Mês</span><select name="mes"></select></label>
+            <label class="campo"><span>Dia em que contou</span><input name="contado_em" type="date"></label>
+            <p class="login-texto">Escreva quanto <b>sobrou</b> de cada produto. Vazio = não contou (fica a estimativa). "Pelas dietas" = tinha + entrou − o que as dietas pediam.</p>
+            <div id="estoqueContagemItens"></div>
+            <label class="campo"><span>Observação (opcional)</span><input name="observacao" type="text" maxlength="200" autocomplete="off"></label>
+            <button type="submit" class="primario">Salvar a contagem</button>
+            <button type="button" id="btnEstoqueContagemCancelar" class="link">Cancelar</button>
+          </form>
+          <form id="formEstoqueInicial" class="pastos-form" novalidate hidden>
+            <strong id="tituloEstoqueInicial">Contagem inicial</strong>
+            <p class="login-texto">Quanto tinha de cada produto no dia do início e quanto vale cada unidade (o último preço pago serve). Gravar de novo corrige a anterior.</p>
+            <div id="estoqueInicialItens"></div>
+            <button type="submit" class="primario">Salvar a contagem inicial</button>
+            <button type="button" id="btnEstoqueInicialCancelar" class="link">Cancelar</button>
+          </form>
+          <div id="estoqueProdutos"></div>
+          <form id="formEstoqueProduto" class="pastos-form" novalidate hidden>
+            <strong id="tituloEstoqueProduto">Novo produto</strong>
+            <input name="id" type="hidden">
+            <label class="campo"><span>Nome</span><input name="nome" type="text" maxlength="60" autocomplete="off" placeholder="ex.: Ração 22%, Milho moído, Sal mineral"></label>
+            <label class="campo"><span>Unidade do estoque</span><select name="unidade"></select></label>
+            <label class="campo"><span>Conta (onde entra o consumo)</span><select name="conta_id"></select></label>
+            <label class="campo"><span>Alimento das dietas (opcional: o consumo sem contagem é estimado por ele)</span><select name="alimento_id"></select></label>
+            <label class="campo"><span>Conversões (opcional)</span><input name="conversoes" type="text" maxlength="200" autocomplete="off" placeholder="ex.: saco = 40; tonelada = 1000"></label>
+            <strong>Centro de custo do consumo (quando não vem das dietas)</strong>
+            <div id="estoqueRateio"></div>
+            <p id="estoqueSomaRateio" class="login-texto"></p>
+            <button type="button" id="btnEstoqueMaisCentro" class="link">➕ Outro centro</button>
+            <button type="submit" class="primario">Salvar</button>
+            <button type="button" id="btnEstoqueProdutoCancelar" class="link">Cancelar</button>
+          </form>
+          <div id="estoqueEntradas"></div>
+          <p id="okEstoque" class="aviso ok" hidden></p>
+          <div class="san-botoes estoque-botoes">
+            <button type="button" id="btnEstoqueContar" class="primario">🧮 Contar o estoque</button>
+            <button type="button" id="btnEstoqueNovoProduto" class="secundario">➕ Novo produto</button>
+            <button type="button" id="btnEstoqueInicial" class="secundario">Contagem inicial</button>
+            <button type="button" id="btnEstoqueGrupos" class="secundario">Grupos de contas</button>
+            <button type="button" id="btnEstoqueLigar" class="primario">📦 Ligar o controle de estoque</button>
+          </div>
+        </div>
         <div id="fazendaPlanejar" class="cartao" hidden>
           <strong>📅 Planejar o ano</strong>
           <p class="login-texto">O plano de receitas e despesas do ano, com o leite projetado pelo rebanho da fazenda (partos, secagens, descarte, novilhas que vão parir). Os números sugeridos vêm do histórico da fazenda pela <b>mediana</b>; tudo pode ser mudado.</p>
