@@ -66,7 +66,7 @@ export function desenharEstoque(estoque, planoCopia, dietas) {
   const cartao = $("fazendaEstoque");
   copia = estoque?.valor || null;
   plano = planoCopia?.valor.plano || [];
-  centros = planoCopia?.valor.centros || [];
+  centros = (planoCopia?.valor.centros || []).filter((c) => c.tipo !== "rateio"); // rateio não recebe parte (script 128)
   centrosTodos = planoCopia?.valor.centrosTodos || centros;
   alimentos = dietas?.valor?.alimentos || [];
   cartao.hidden = !copia?.financeiro || h.fazenda() == null;
@@ -207,7 +207,8 @@ function abrirLigar() {
   esconderForms();
   const f = $("formEstoqueLigar");
   const atuais = copia?.config?.grupos || ["2.01.01"];
-  $("tituloEstoqueLigar").textContent = ligado() ? "Grupos de contas com estoque" : "Ligar o controle de estoque";
+  $("tituloEstoqueLigar").textContent = ligado() ? "Mudar os grupos de contas" : "Ligar o controle de estoque";
+  $("estoqueInicioTexto").hidden = ligado();
   $("estoqueInicioCampo").hidden = ligado();
   f.elements.inicio.value = hoje().slice(0, 7);
   // só os grupos de despesa de 3 níveis (ex.: 2.01.01 Alimentação concentrada)

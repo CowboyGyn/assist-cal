@@ -31,7 +31,7 @@ export function desenharFamilia(familia, plano) {
   if (!h) return;
   const cartao = $("fazendaFamilia");
   copia = familia?.valor || null;
-  centros = plano?.valor.centros || [];
+  centros = (plano?.valor.centros || []).filter((c) => c.tipo !== "rateio"); // rateio não recebe parte (script 128)
   cartao.hidden = !copia?.financeiro || h.fazenda() == null;
   if (cartao.hidden) return;
   $("btnNovaPessoaFamilia").hidden = !copia.pode;

@@ -63,7 +63,7 @@ export function desenharSafra(safra, estoqueCopia, planoCopia, dietas) {
   copia = safra?.valor || null;
   estoque = estoqueCopia?.valor?.financeiro ? estoqueCopia.valor : null;
   plano = planoCopia?.valor.plano || [];
-  centros = planoCopia?.valor.centros || [];
+  centros = (planoCopia?.valor.centros || []).filter((c) => c.tipo !== "rateio"); // rateio não recebe parte (script 128)
   centrosTodos = planoCopia?.valor.centrosTodos || centros;
   alimentos = dietas?.valor?.alimentos || [];
   cartao.hidden = !copia?.financeiro || h.fazenda() == null;

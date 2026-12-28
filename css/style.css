@@ -1154,7 +1154,7 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
   #btnLocalFazenda, #btnNovoPiquete, #formPiquete, #formPastejo, #btnNovaAdubacao, #btnNovaAnalise,
   #formAdubacao, #formAnalise, #btnNovoLote, #btnMoverAnimais, #formLote, #formMover,
   #btnNovoAlimento, #formAlimento, #formPrecoAlimento, #btnNovaDieta, #formDieta,
-  #btnTransferir, #formTransferir, #btnNovoCentro, #formCentro, #btnNovaConta, #formConta,
+  #btnTransferir, #formTransferir, #btnNovoCentro, #formCentro, #formRateio, .rateio-item, [data-rateio-nova], [data-rateio-corrigir], [data-rateio-anular], #btnNovaConta, #formConta,
   #btnInvValores, #btnInvFoto, #formInvValores,
   #btnNovoBem, #formBem, #formBemSaida,
   .estoque-botoes, #formEstoqueLigar, #formEstoqueItem, #formEstoqueContagem, #formEstoqueInicial, #formEstoqueProduto,
@@ -1224,3 +1224,9 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
 #estoqueMes td, #estoqueMes th { white-space: nowrap; }
 #estoqueContagemItens .revisar-linha, #estoqueInicialItens .revisar-linha { align-items: end; }
 .estoque-item { display: grid; gap: 6px; margin-top: 4px; padding: 8px; border: 1px dashed var(--borda); border-radius: 8px; }
+
+/* divisões de um centro de rateio (script 127), dentro da linha do centro */
+.rateio-divisoes { margin: .3rem 0 0 .6rem; padding-left: .6rem; border-left: 2px solid var(--borda); display: grid; gap: .2rem; }
+.rateio-divisoes .aviso { margin: .2rem 0; }
+.rateio-item .marcar { display: flex; align-items: center; gap: 8px; justify-content: flex-start; }
+.rateio-item .marcar input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; flex: none; }

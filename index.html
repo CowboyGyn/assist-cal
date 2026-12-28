@@ -2301,7 +2301,7 @@
         </div>
         <div id="fazendaCentros" class="cartao" hidden>
           <strong>🏷️ Centros de custo</strong>
-          <p class="login-texto">Para separar os gastos: os gerais (🔒) valem para todas as fazendas; crie os desta fazenda, como <b>Safra 2025/2026</b>. Centro de safra fica <b>fora do custo do leite</b> até fechar a safra. Precisa de internet para criar ou mudar.</p>
+          <p class="login-texto">Para separar os gastos: os gerais (🔒) valem para todas as fazendas; crie os desta fazenda, como <b>Safra 2025/2026</b>. Centro de safra fica <b>fora do custo do leite</b> até fechar a safra. Centro de <b>rateio</b> divide o gasto entre os outros centros em %. Precisa de internet para criar ou mudar.</p>
           <div id="centrosLista" class="rebanho-lista"></div>
           <form id="formCentro" class="pastos-form" novalidate hidden>
             <strong id="tituloCentro">Novo centro de custo</strong>
@@ -2316,10 +2316,27 @@
                 <option value="custo">Custo do leite (entra no DRE)</option>
                 <option value="safra">Safra / lavoura (fora do DRE até fechar a safra)</option>
                 <option value="fora">Fora do custo (ex.: particular)</option>
+                <option value="rateio">Rateio (divide entre outros centros em %)</option>
               </select>
             </label>
+            <p class="login-texto">Centro de <b>rateio</b> (ex.: "Energia e diesel"): o gasto lançado nele é dividido em % entre os outros centros. Depois de criar, cadastre a <b>divisão</b> com a data em que começa a valer.</p>
             <button type="submit" class="primario">Salvar</button>
             <button type="button" id="btnCentroCancelar" class="link">Cancelar</button>
+          </form>
+          <form id="formRateio" class="pastos-form" novalidate hidden>
+            <strong id="tituloRateio">Nova divisão</strong>
+            <input name="id" type="hidden">
+            <input name="centro_id" type="hidden">
+            <label class="campo"><span>Vale desde</span><input name="vale_desde" type="date"></label>
+            <label class="campo"><span>Vale até (vazio = até mudar)</span><input name="vale_ate" type="date"></label>
+            <p class="login-texto">Uma divisão nova fecha a anterior no dia antes. O gasto é dividido pela divisão que vale na <b>data da nota</b>.</p>
+            <strong>Divisão entre os centros de custo</strong>
+            <div id="rateioPartes"></div>
+            <p id="rateioSoma" class="login-texto"></p>
+            <button type="button" id="btnRateioMaisCentro" class="link">➕ Outro centro</button>
+            <label id="rateioMotivo" class="campo" hidden><span>Motivo da correção</span><input name="motivo" type="text" maxlength="200" autocomplete="off" placeholder="ex.: a % da recria estava errada"></label>
+            <button type="submit" class="primario">Salvar a divisão</button>
+            <button type="button" id="btnRateioCancelar" class="link">Cancelar</button>
           </form>
           <p id="erroCentro" class="erro" role="alert" hidden></p>
           <p id="okCentro" class="aviso ok" hidden></p>
@@ -2460,7 +2477,7 @@
           <form id="formEstoqueLigar" class="pastos-form" novalidate hidden>
             <strong id="tituloEstoqueLigar">Ligar o controle de estoque</strong>
             <label id="estoqueInicioCampo" class="campo"><span>Mês de início (o estoque começa no dia 1º)</span><input name="inicio" type="month"></label>
-            <p class="login-texto">Notas de antes do início ficam pelo custo da nota. No início você conta o que tem (contagem inicial com o valor). O mês de início não muda depois.</p>
+            <p id="estoqueInicioTexto" class="login-texto">Notas de antes do início ficam pelo custo da nota. No início você conta o que tem (contagem inicial com o valor). O mês de início não muda depois.</p>
             <strong>Grupos de contas com estoque</strong>
             <div id="estoqueGrupos" class="estoque-grupos"></div>
             <button type="submit" class="primario">Salvar</button>

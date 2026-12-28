@@ -78,7 +78,7 @@ export async function baixarDespesas(fazenda) {
 
 // Cadastros: plano de contas e centros (gerais) + touros e motivos de saída (para lançar no rebanho).
 export async function baixarCadastros(fazenda) {
-  const [plano, centros, touros, motivos, produtos, doencas, exames, procedimentos, contas] = await Promise.all([
+  const [plano, centros, touros, motivos, produtos, doencas, exames, procedimentos, contas, rateios] = await Promise.all([
     consultar("plano_contas", { select: "id,codigo,nome,tipo,natureza", analitica: "eq.true", ativa: "eq.true", order: "codigo" }),
     // centros (script 85): os gerais + os DESTA fazenda, inclusive os inativos (para o nome no histórico)
     consultar("centros_custo", { select: "id,nome,tipo,fazenda_id,ativo,motivo_inativo", or: `(fazenda_id.is.null,fazenda_id.eq.${fazenda})`, order: "nome" }),
@@ -93,6 +93,11 @@ export async function baixarCadastros(fazenda) {
     consultar("contas_financeiras", {
       select: "id,nome,tipo,instituicao,agencia,numero,saldo_inicial,data_saldo_inicial,dia_fechamento,dia_vencimento,ativa,motivo_inativacao,inativada_em",
       fazenda_id: `eq.${fazenda}`, order: "nome",
+    }),
+    // divisões dos centros de rateio da fazenda, com "vale desde" e "vale até" (script 127)
+    consultar("rateios_periodos", {
+      select: "id,centro_id,vale_desde,vale_ate,partes,situacao,motivo_anulacao,anulado_em",
+      fazenda_id: `eq.${fazenda}`, order: "vale_desde",
     }),
   ]);
   // GPS (script 60): o local gravado da fazenda e se a pessoa pode gravá-lo (dono, gerente ou admin)
@@ -111,7 +116,7 @@ export async function baixarCadastros(fazenda) {
   const podeCentro = admin || papeis.some((p) => ["dono", "gerente", "tecnico_financeiro_gerencial"].includes(p.papel));
   // lança no rebanho (dono, gerente, funcionário, técnico zootécnico ou admin): eventos do colar (script 91)
   const podeRebanho = admin || papeis.some((p) => ["dono", "gerente", "funcionario", "tecnico_zootecnico"].includes(p.papel));
-  const cadastros = { touros, motivos, produtos, doencas, exames, procedimentos, local, podeLocal, admin, centros, podeCentro, podeRebanho, contas, podeConta: podeCentro, uso };
+  const cadastros = { touros, motivos, produtos, doencas, exames, procedimentos, local, podeLocal, admin, centros, rateios, podeCentro, podeRebanho, contas, podeConta: podeCentro, uso };
   const gerais = centros.filter((x) => x.fazenda_id == null && x.ativo);
   await Promise.all([guardar(GERAL, "plano", { plano, centros: gerais }), guardar(fazenda, "cadastros", cadastros)]);
   return { plano, centros: gerais, ...cadastros };

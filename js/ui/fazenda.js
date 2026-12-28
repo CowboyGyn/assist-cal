@@ -1,6 +1,7 @@
 // Minha Fazenda (etapa A): login pelo Supabase, nome da pessoa e escolha da fazenda.
 // A lista de fazendas e a escolhida ficam guardadas no aparelho (abre sem internet).
 import { $, escapar, avisoPerto, limparAvisos } from "./comum.js";
+import { divisaoNaData, partesDoValor, conferirPartes, somaPartes } from "../fazenda/rateio.js";
 import { umDeCadaVez } from "../fazenda/trava.js";
 import { entrar, sair, sessao, consultar, chamar, trocarSenha, pedirLinkSenha, voltaDoLink, criarConta, ErroFazenda } from "../fazenda/api.js";
 import { TERMOS_FAZENDA_VERSAO } from "../config.js";
@@ -1082,7 +1083,7 @@ async function desenharDespesas(copia, plano, cadastros, estoque) {
   } else {
     const { despesas, contas, financeiro } = copia.valor;
     copiaDespesas = { despesas, contas, financeiro, plano: plano?.valor.plano || [], centros: plano?.valor.centros || [],
-      estoque: estoque?.valor?.config?.ativo ? estoque.valor : null };
+      estoque: estoque?.valor?.config?.ativo ? estoque.valor : null, rateios: cadastros?.valor?.rateios || [] };
     // o que já está na fila para cada despesa (aprovação/rejeição esperando subir)
     const naFila = {};
     for (const i of await minhaFila()) {
@@ -1130,6 +1131,7 @@ async function desenharDespesas(copia, plano, cadastros, estoque) {
     if (despesaAberta) {
       desenharParcelas(document.querySelector(`form[data-despesa="${despesaAberta}"]`));
       ajustarEstoqueRevisar(document.querySelector(`form[data-despesa="${despesaAberta}"]`));
+      ajustarRateioRevisar(document.querySelector(`form[data-despesa="${despesaAberta}"]`));
     }
   }
   desenharResumoCadastros(copia, plano, cadastros);
@@ -1157,6 +1159,7 @@ function formRevisar(d) {
         <span class="animal-cat">${i.quantidade ? `${numBr(i.quantidade)} ${escapar(i.unidade || "")} · ` : ""}R$ ${brl(i.valor)}${i.sugerido_pela_ia ? " · conta sugerida pela IA" : ""}</span>
         <label class="campo"><span>Conta</span><select name="conta-${i.id}">${opcoes(contasDespesa, i.conta_id, (c) => `${c.codigo} ${c.nome}`, "— escolha a conta —")}</select></label>
         <label class="campo"><span>Centro</span><select name="centro-${i.id}">${opcoes(centros, i.centro_custo_id, (c) => c.nome, "— escolha o centro —")}</select></label>
+        ${blocoRateio(i)}
         ${blocoEstoque(d, i)}
       </div>`)
     .join("");
@@ -1178,6 +1181,73 @@ function formRevisar(d) {
       <p class="erro erro-form" role="alert"></p>
       <button type="button" class="link" data-fechar="1">Fechar sem decidir</button>
     </form>`;
+}
+
+// ➗ Rateio (script 127): centro de rateio mostra a divisão que vale na DATA DA NOTA e quanto vai
+// para cada centro; sem divisão nessa data o banco não aprova. Qualquer item pode ser dividido à mão.
+function blocoRateio(i) {
+  return `<div class="rateio-item" data-rateio-de="${i.id}">
+      <p class="animal-cat" data-rateio-info></p>
+      <label class="marcar"><input type="checkbox" name="mao-${i.id}"> Dividir este item à mão entre os centros</label>
+      <div data-rateio-mao hidden>
+        <div data-mao-linhas></div>
+        <p class="animal-cat" data-mao-soma></p>
+        <button type="button" class="link" data-mao-mais="${i.id}">➕ Outro centro</button>
+      </div>
+    </div>`;
+}
+
+const pctBr = (v) => String(Number(v)).replace(".", ",");
+const destinosRateio = () => (copiaDespesas?.centros || []).filter((c) => c.ativo !== false && c.tipo !== "rateio");
+function linhaMao(centroId, pct) {
+  const opcoes = destinosRateio().map((c) => `<option value="${c.id}"${c.id === centroId ? " selected" : ""}>${escapar(c.nome)}</option>`).join("");
+  return `<div class="revisar-linha mao-linha">
+      <label class="campo"><span>Centro</span><select class="mao-centro">${opcoes}</select></label>
+      <label class="campo"><span>%</span><input class="mao-pct" type="text" inputmode="decimal" autocomplete="off" value="${pct == null ? "" : pctBr(pct)}"></label>
+      <button type="button" class="link" data-mao-tirar>Tirar</button>
+    </div>`;
+}
+const lerMao = (bloco) => [...bloco.querySelectorAll(".mao-linha")].map((l) => {
+  const t = l.querySelector(".mao-pct").value.trim().replace("%", "").replace(",", ".");
+  return { centro_id: Number(l.querySelector(".mao-centro").value), pct: t === "" ? NaN : Number(t) };
+});
+const textoValores = (valor, partes) => partesDoValor(valor, partes).map((p, n) =>
+  `${copiaDespesas.centros.find((c) => c.id === p.centro_id)?.nome || "?"} ${pctBr(partes[n].pct)}% = R$ ${brl(p.valor)}`).join(" · ");
+
+function ajustarRateioRevisar(form) {
+  if (!form || !copiaDespesas) return;
+  const d = copiaDespesas.despesas.find((x) => x.id === Number(form.dataset.despesa));
+  for (const bloco of form.querySelectorAll("[data-rateio-de]")) {
+    const id = Number(bloco.dataset.rateioDe);
+    const i = d?.despesa_itens.find((x) => x.id === id);
+    const sel = form[`centro-${id}`];
+    const centro = copiaDespesas.centros.find((c) => c.id === Number(sel.value));
+    const div = centro?.tipo === "rateio" ? divisaoNaData(copiaDespesas.rateios, centro.id, d?.data_emissao) : null;
+    const mao = form[`mao-${id}`].checked;
+    sel.closest("label").hidden = mao; // à mão: o centro do item sai da divisão
+    if (mao) bloco.querySelectorAll(":scope > .aviso-campo").forEach((x) => x.remove()); // o aviso "divida à mão" já foi atendido
+    bloco.querySelector("[data-rateio-mao]").hidden = !mao;
+    const linhas = bloco.querySelector("[data-mao-linhas]");
+    if (mao && !linhas.children.length) {
+      // começa pela divisão do centro de rateio, ou pelo centro escolhido + outro
+      const base = div?.partes
+        || [{ centro_id: centro && centro.tipo !== "rateio" ? centro.id : destinosRateio()[0]?.id, pct: null },
+            { centro_id: destinosRateio().find((c) => c.id !== centro?.id)?.id, pct: null }];
+      linhas.innerHTML = base.map((p) => linhaMao(Number(p.centro_id), p.pct)).join("");
+    }
+    const info = bloco.querySelector("[data-rateio-info]");
+    if (mao) {
+      const partes = lerMao(bloco);
+      const soma = somaPartes(partes);
+      bloco.querySelector("[data-mao-soma]").textContent = `Soma: ${pctBr(soma)}%${soma === 100 && partes.every((p) => p.pct > 0)
+        ? ` ✓ · ${textoValores(i?.valor, partes)}` : " (tem de dar 100%)"}`;
+      info.textContent = "";
+    } else if (centro?.tipo === "rateio") {
+      info.textContent = div
+        ? `➗ Divisão de ${dataBr(div.vale_desde)}${div.vale_ate ? ` a ${dataBr(div.vale_ate)}` : " em diante"}: ${textoValores(i?.valor, div.partes)}`
+        : `⚠️ O centro "${centro.nome}" não tem divisão em ${dataBr(d?.data_emissao)} (data da nota): cadastre o período no 🏷️ Centros de custo ou divida o item à mão.`;
+    } else info.textContent = "";
+  }
 }
 
 // 📦 Estoque (script 118): item de conta com estoque pede o produto e a quantidade que entrou.
@@ -1271,6 +1341,20 @@ function desenharParcelas(form) {
 
 const listaDespesas = $("despesasArea"); // a lista e, no computador, a revisão ao lado
 listaDespesas.addEventListener("click", async (e) => {
+  const mais = e.target.dataset?.maoMais;
+  if (mais) {
+    const bloco = e.target.closest("[data-rateio-de]");
+    const usados = new Set(lerMao(bloco).map((p) => p.centro_id));
+    bloco.querySelector("[data-mao-linhas]").insertAdjacentHTML("beforeend", linhaMao(destinosRateio().find((c) => !usados.has(c.id))?.id, null));
+    ajustarRateioRevisar(e.target.closest("form.revisar"));
+    return;
+  }
+  if (e.target.hasAttribute?.("data-mao-tirar")) {
+    const bloco = e.target.closest("[data-rateio-de]");
+    if (bloco.querySelectorAll(".mao-linha").length > 2) e.target.closest(".mao-linha").remove();
+    ajustarRateioRevisar(e.target.closest("form.revisar"));
+    return;
+  }
   const abrir = e.target.dataset?.revisar;
   if (abrir) {
     despesaAberta = Number(abrir);
@@ -1302,10 +1386,12 @@ listaDespesas.addEventListener("click", async (e) => {
 });
 
 listaDespesas.addEventListener("input", (e) => {
+  if (e.target.matches(".mao-pct")) ajustarRateioRevisar(e.target.closest("form.revisar"));
   if (e.target.name === "qtd" || e.target.name === "primeiro") desenharParcelas(e.target.closest("form"));
 });
 listaDespesas.addEventListener("change", (e) => {
   const nome = e.target.name || "";
+  if (e.target.matches(".mao-centro") || /^(mao|centro)-/.test(nome)) ajustarRateioRevisar(e.target.closest("form.revisar"));
   if (!/^(conta|centro|estoque-prod|estoque-un)-/.test(nome)) return;
   const form = e.target.closest("form.revisar");
   if (nome.startsWith("estoque-")) form[`estoque-qtd-${nome.split("-").pop()}`].value = "";
@@ -1317,16 +1403,36 @@ listaDespesas.addEventListener("submit", async (e) => {
   const form = e.target;
   const erro = form.querySelector(".erro-form");
   const d = copiaDespesas.despesas.find((x) => x.id === Number(form.dataset.despesa));
+  limparAvisos(form);
+  erro.textContent = "";
   const itens = d.despesa_itens.map((i) => ({
     id: i.id,
     conta_id: Number(form[`conta-${i.id}`].value) || null,
     centro_custo_id: Number(form[`centro-${i.id}`].value) || null,
   }));
-  if (itens.some((i) => !i.conta_id || !i.centro_custo_id)) {
+  // ➗ rateio (script 127): à mão = as partes vão junto; centro de rateio sem divisão na data = não aprova
+  for (const i of itens) {
+    const bloco = form.querySelector(`[data-rateio-de="${i.id}"]`);
+    if (form[`mao-${i.id}`]?.checked) {
+      const partes = lerMao(bloco);
+      const ruim = partes.findIndex((p) => !(p.pct > 0));
+      if (ruim >= 0) return avisoPerto(bloco.querySelectorAll(".mao-pct")[ruim], "Escreva a % deste centro (maior que zero).", { area: form });
+      const msg = conferirPartes(partes, copiaDespesas.centros);
+      if (msg) return avisoPerto(bloco.querySelector("[data-mao-mais]"), msg, { area: form });
+      i.rateio = partes;
+      i.centro_custo_id = null; // o banco põe o da maior parte
+      continue;
+    }
+    const centro = copiaDespesas.centros.find((c) => c.id === i.centro_custo_id);
+    if (centro?.tipo === "rateio" && !divisaoNaData(copiaDespesas.rateios, centro.id, d.data_emissao)) {
+      // o ⚠️ de cima já explica; o aviso fica embaixo da caixa, que é o jeito de resolver aqui
+      return avisoPerto(form[`mao-${i.id}`], "Para aprovar, divida este item à mão (ou cadastre a divisão desta data no 🏷️ Centros de custo).", { area: form });
+    }
+  }
+  if (itens.some((i) => !i.conta_id || (!i.centro_custo_id && !i.rateio))) {
     erro.textContent = "Escolha a conta e o centro de todos os itens.";
     return;
   }
-  limparAvisos(form);
   for (const i of itens) {
     const est = lerEstoqueItem(form, i.id);
     if (est === null) return;

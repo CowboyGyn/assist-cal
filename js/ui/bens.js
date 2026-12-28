@@ -28,7 +28,7 @@ export function desenharBens(bens, plano) {
   if (!h) return;
   const cartao = $("fazendaBens");
   copia = bens?.valor || null;
-  centros = plano?.valor.centros || [];
+  centros = (plano?.valor.centros || []).filter((c) => c.tipo !== "rateio"); // rateio não recebe parte (script 128)
   cartao.hidden = !copia?.financeiro || h.fazenda() == null;
   if (cartao.hidden) return;
   $("btnNovoBem").hidden = !copia.pode;
