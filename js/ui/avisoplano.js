@@ -38,7 +38,7 @@ export function desenharAvisoPlano(planejamento) {
       <p class="login-texto">Toda <b>segunda-feira de manhã</b> o robô manda pelo WhatsApp os alertas do 📊 Planejado × executado do ano (por competência). <b>Só manda se houver alerta.</b> Só pode receber quem já vê o financeiro da fazenda (dono, gerente ou técnico financeiro) e tem celular cadastrado.</p>
       ${candidatos.length ? `<div class="aviso-plano-lista">${linhas}</div>` : `<p class="aviso">Ninguém desta fazenda vê o financeiro.</p>`}
       ${pode
-        ? `<button type="button" id="btnAvisoPlano" class="aviso-plano-salvar">💾 Salvar quem recebe</button>
+        ? `<button type="button" id="btnAvisoPlano" class="primario aviso-plano-salvar">💾 Salvar quem recebe</button>
            <p id="okAvisoPlano" class="aviso ok" hidden></p>`
         : `<p class="login-texto">Só o dono da fazenda escolhe quem recebe.</p>`}
       ${envios.length ? `<p class="login-texto"><b>Últimas semanas:</b></p>

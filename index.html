@@ -1429,6 +1429,26 @@
           <p id="okAnimalNovo" class="aviso ok" hidden></p>
           <button type="submit" class="primario">Cadastrar</button>
         </form>
+        <div id="fazendaAnimaisLote" class="cartao" hidden>
+          <strong>📋 Cadastrar vários animais (planilha)</strong>
+          <p class="login-texto">Para o primeiro cadastro do rebanho. Preencha a tabela abaixo (pode <strong>colar do Excel</strong>: escolha a célula e cole) ou baixe o modelo, preencha no Excel e envie. O app confere linha por linha antes de gravar. Até 500 animais por vez; tudo ou nada.</p>
+          <div class="animais-lote-botoes">
+            <button type="button" id="btnAnimaisLoteModelo" class="secundario">⬇️ Baixar o modelo (.xlsx)</button>
+            <button type="button" id="btnAnimaisLoteArquivo" class="secundario">📁 Enviar planilha preenchida</button>
+            <input type="file" id="animaisLoteArquivo" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+          </div>
+          <p class="login-texto"><span id="animaisLoteQtd"></span> · Enter desce para a linha de baixo · passe o mouse no título para ver o que vai na coluna.</p>
+          <div class="tabela-rolagem animais-lote-tabela">
+            <table class="tabela-dre" id="animaisLoteCorpo"></table>
+          </div>
+          <div class="animais-lote-botoes">
+            <button type="button" id="btnAnimaisLoteMais" class="secundario">➕ 5 linhas</button>
+            <button type="button" id="btnAnimaisLoteLimpar" class="secundario">🧹 Limpar a tabela</button>
+            <button type="button" id="btnAnimaisLoteConferir" class="primario">✅ Conferir</button>
+          </div>
+          <div id="animaisLoteResultado"></div>
+          <button type="button" id="btnAnimaisLoteEnviar" class="primario" hidden>📤 Cadastrar</button>
+        </div>
         <form id="formEvento" class="cartao" novalidate hidden>
           <strong>📝 Lançar no rebanho</strong>
           <label class="campo">

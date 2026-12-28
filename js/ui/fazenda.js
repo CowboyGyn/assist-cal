@@ -37,6 +37,7 @@ import { ligarTaxas, htmlCustoTotal } from "./custototal.js";
 import { ligarConciliacao, desenharConciliacao } from "./conciliacao.js";
 import { ligarPagamentos, desenharPagamentos } from "./pagamentos.js";
 import { ligarAnimalNovo, preencherAnimalNovo } from "./animalnovo.js";
+import { ligarAnimaisLote, desenharAnimaisLote } from "./animaislote.js";
 import { ligarDocumentos, desenharDocumentos, esconderDocumentos } from "./documentos.js";
 import { ligarConsultas, desenharConsultas, esconderConsultas } from "./consultas.js";
 import { ligarColar, desenharColar, esconderColar } from "./colar.js";
@@ -536,6 +537,7 @@ async function desenharTudo(fazenda) {
   await desenharPlanilhaLeite();
   preencherEvento(rebanho, cadastros);
   preencherAnimalNovo(rebanho, cadastros, despesas);
+  desenharAnimaisLote(rebanho, cadastros, despesas);
   preencherSanidade(rebanho, cadastros);
   preencherDespesa(plano);
   desenharUso(fazenda, cadastros);
@@ -1974,6 +1976,16 @@ ligarColar({
 // Enviar documento (script 88) mora em documentos.js.
 ligarDocumentos({
   fazenda: () => fazendaDoRebanho,
+  depoisDeLancar: async () => {
+    await desenharFila();
+    if (navigator.onLine) await atualizarRebanho(fazendaDoRebanho);
+  },
+});
+
+// Cadastrar vários animais (script 116) mora em animaislote.js.
+ligarAnimaisLote({
+  fazenda: () => fazendaDoRebanho,
+  hoje: hojeIso,
   depoisDeLancar: async () => {
     await desenharFila();
     if (navigator.onLine) await atualizarRebanho(fazendaDoRebanho);

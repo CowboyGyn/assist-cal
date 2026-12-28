@@ -1133,7 +1133,7 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
 #fazendaPainel.so-consulta :is(
   /* cartões só de lançar */
   #fazendaVoz, #fazendaDocumento, #fazendaLeiteLote, #formLeite, #fazendaColar,
-  #formEvento, #formAnimalNovo, #formSanidade, #fazendaDieta, #formDespesa,
+  #formEvento, #formAnimalNovo, #fazendaAnimaisLote, #formSanidade, #fazendaDieta, #formDespesa,
   /* botões e formulários fixos dentro de cartões de consulta */
   #btnLocalFazenda, #btnNovoPiquete, #formPiquete, #formPastejo, #btnNovaAdubacao, #btnNovaAnalise,
   #formAdubacao, #formAnalise, #btnNovoLote, #btnMoverAnimais, #formLote, #formMover,
@@ -1182,3 +1182,15 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
 .aviso-plano-pessoa { display: flex; gap: 10px; align-items: center; justify-content: flex-start; text-align: left; width: 100%; }
 .aviso-plano-pessoa input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; flex: none; }
 .aviso-plano-pessoa > span { flex: 1; min-width: 0; }
+
+/* 📋 Cadastrar vários animais: tabela que parece planilha (colar do Excel) */
+.animais-lote-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.animais-lote-botoes > button { flex: 1 1 200px; }
+.animais-lote-tabela { max-height: 70vh; }
+#animaisLoteCorpo td { padding: 2px; }
+#animaisLoteCorpo td input { min-width: 110px; min-height: 0; padding: 4px 6px; font-size: 0.9rem; }
+#animaisLoteCorpo tbody th { white-space: nowrap; font-weight: normal; }
+#animaisLoteCorpo tr.lote-erro > th { color: var(--erro, #c62828); font-weight: bold; }
+#animaisLoteCorpo tr.lote-erro td input { border-color: var(--erro, #c62828); }
+#animaisLoteCorpo tr.lote-msg td { white-space: normal; text-align: left; font-size: 0.9rem; }
+#animaisLoteCorpo .link { min-height: 0; padding: 2px 8px; }
