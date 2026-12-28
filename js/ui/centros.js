@@ -136,6 +136,7 @@ function abrirRateio(centro, divisao) {
   $("rateioPartes").innerHTML = base
     ? base.map((p) => linhaParte(Number(p.centro_id), p.pct)).join("")
     : linhaParte(d[0]?.id, null) + linhaParte(d[1]?.id, null);
+  $("rateioSugestao").hidden = true;
   mostrarSoma();
   f.scrollIntoView({ block: "nearest" });
   f.elements.vale_desde.focus();
@@ -186,6 +187,35 @@ export function ligarCentros(ajudantes) {
     mostrarSoma();
   });
   $("btnRateioCancelar").addEventListener("click", () => { fr.hidden = true; });
+
+  // 🐄 sugestão pelo rebanho (script 130): % de Pecuária de Leite e Recria pelas UA de hoje
+  $("btnRateioRebanho").addEventListener("click", umDeCadaVez(async (ev) => {
+    limparAvisos(fr);
+    const botao = ev.currentTarget || $("btnRateioRebanho");
+    if (!navigator.onLine) return avisoPerto(botao, "📴 Precisa de internet para calcular pelo rebanho.", { area: fr });
+    let r;
+    try {
+      r = await chamar("rateio_sugerido_rebanho", { p_fazenda_id: h.fazenda() });
+    } catch (err) {
+      return avisoPerto(botao, `❌ ${err.message}`, { area: fr });
+    }
+    const uaBr = (v) => Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+    if (!(r?.pct_leite > 0) || !(r?.pct_recria > 0)) {
+      return avisoPerto(botao, r?.pct_leite == null
+        ? "A fazenda não tem animais ativos para calcular."
+        : "Todo o rebanho está num grupo só (só vacas ou só recria): não há o que dividir pelo rebanho.", { area: fr });
+    }
+    const ok = (id) => destinos().some((c) => c.id === id);
+    if (!ok(r.leite.centro_id) || !ok(r.recria.centro_id)) return avisoPerto(botao, "Os centros Pecuária de Leite e Recria precisam estar ativos.", { area: fr });
+    $("rateioPartes").innerHTML = linhaParte(r.leite.centro_id, r.pct_leite) + linhaParte(r.recria.centro_id, r.pct_recria);
+    const s = $("rateioSugestao");
+    s.textContent = `🐄 Rebanho de ${dataBr(r.data)}: Pecuária de Leite ${r.leite.animais} animais = ${uaBr(r.leite.ua)} UA (${pctBr(r.pct_leite)}%)`
+      + ` · Recria ${r.recria.animais} animais = ${uaBr(r.recria.ua)} UA (${pctBr(r.pct_recria)}%).`
+      + (r.estimados ? ` ${r.estimados} animal(is) sem pesagem nos últimos 90 dias: peso estimado pela categoria.` : "")
+      + " Confira e mude se quiser.";
+    s.hidden = false;
+    mostrarSoma();
+  }));
 
   fr.addEventListener("submit", umDeCadaVez(async (ev) => {
     ev.preventDefault();

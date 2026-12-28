@@ -940,7 +940,8 @@ function desenharGastos() {
   const ini = $("gastosInicio").value, fim = $("gastosFim").value;
   const busca = semAcento($("gastosBusca").value.trim());
   const contas = new Map((planoGastos?.plano || []).map((c) => [c.id, c]));
-  const centros = new Map((planoGastos?.centrosTodos || planoGastos?.centros || []).map((c) => [c.id, c.nome]));
+  const listaCentros = planoGastos?.centrosTodos || planoGastos?.centros || [];
+  const centros = new Map(listaCentros.map((c) => [c.id, c.nome]));
   const nomeConta = (id) => (contas.get(id) ? `${contas.get(id).codigo} ${contas.get(id).nome}` : "(sem conta: o financeiro escolhe)");
   const itens = g.itens.filter((i) => (!ini || i.d >= ini) && (!fim || i.d <= fim) &&
     (!busca || semAcento(`${i.f || ""} ${i.x || ""} ${contas.get(i.c)?.nome || ""}`).includes(busca)));
@@ -963,10 +964,17 @@ function desenharGastos() {
 
   // agrupa (conta, centro ou fornecedor), do maior para o menor
   const modo = $("gastosAgrupar").value;
+  // ➗ por centro, item dividido (rateio, script 129) entra em cada centro com a SUA parte;
+  // "via" = de onde veio a parte (centro de rateio ou "dividido à mão"), "inteiro" = o valor do item
+  const deRateio = (k) => listaCentros.find((c) => c.id === k)?.tipo === "rateio";
+  const doAgrupamento = modo !== "centro" ? itens : itens.flatMap((i) => (i.p ? i.p.map((x) => ({
+    ...i, k: x.k, v: x.v, inteiro: i.v, via: deRateio(i.k) ? centros.get(i.k) : "dividido à mão",
+  })) : [i]));
   const chave = (i) => (modo === "conta" ? nomeConta(i.c) : modo === "centro" ? centros.get(i.k) || "(sem centro)" : i.f || "(sem fornecedor)");
   const grupos = new Map();
-  for (const i of itens) (grupos.get(chave(i)) || grupos.set(chave(i), []).get(chave(i))).push(i);
-  const linhaItem = (i) => `<li><span class="ficha-data">${dataBr(i.d)}</span> ${i.s === "pendente" ? "⏳ " : ""}nº ${i.id} ${escapar([i.f, i.x].filter(Boolean).join(" · "))} <b>R$ ${brl(i.v)}</b></li>`;
+  for (const i of doAgrupamento) (grupos.get(chave(i)) || grupos.set(chave(i), []).get(chave(i))).push(i);
+  const linhaItem = (i) => `<li><span class="ficha-data">${dataBr(i.d)}</span> ${i.s === "pendente" ? "⏳ " : ""}nº ${i.id} ${escapar([i.f, i.x].filter(Boolean).join(" · "))} <b>R$ ${brl(i.v)}</b>${
+    i.via ? ` <span class="animal-cat">(➗ parte de R$ ${brl(i.inteiro)} · ${escapar(i.via)})</span>` : ""}</li>`;
   $("gastosGrupos").innerHTML = [...grupos.entries()]
     .map(([nome, lista]) => [nome, lista, soma(lista)])
     .sort((a, b) => b[2] - a[2])
