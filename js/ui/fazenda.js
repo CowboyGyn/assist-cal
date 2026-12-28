@@ -30,6 +30,7 @@ import { ligarBens, desenharBens } from "./bens.js";
 import { ligarFamilia, desenharFamilia } from "./familia.js";
 import { ligarPlanejar, desenharPlanejar } from "./planejar.js";
 import { ligarPlanoExec, desenharPlanoExec } from "./planoexec.js";
+import { ligarAvisoPlano, desenharAvisoPlano } from "./avisoplano.js";
 import { alertasDoPlano } from "../fazenda/planoexec.js";
 import { ligarLeiteDiario, desenharLeiteDiario } from "./leitediario.js";
 import { ligarTaxas, htmlCustoTotal } from "./custototal.js";
@@ -554,6 +555,7 @@ async function desenharTudo(fazenda) {
   desenharFamilia(familia, plano);
   desenharPlanejar(planejamento, leiteDiario);
   desenharPlanoExec(planejamento);
+  desenharAvisoPlano(planejamento);
   podeRebanhoAgora = Boolean(cadastros?.valor?.podeRebanho);
   await desenharLeiteDiario(leiteDiario);
   desenharConciliacao(conciliacao, plano, financeiro);
@@ -2072,6 +2074,16 @@ ligarPlanejar({
 
 // 📊 planejado × executado: só leitura, da mesma cópia do planejamento
 ligarPlanoExec({ fazenda: () => fazendaDoRebanho, quando });
+
+// 📲 aviso semanal no WhatsApp (script 115): direto no banco; salvou = baixa o planejamento de novo
+ligarAvisoPlano({
+  fazenda: () => fazendaDoRebanho,
+  depoisDeMudar: async () => {
+    const fazenda = fazendaDoRebanho;
+    await baixarPlanejamento(fazenda).catch(() => {});
+    await desenharTudo(fazenda);
+  },
+});
 
 // taxas de juros do CT (script 107): mudou = baixa o gerencial de novo
 ligarTaxas({

@@ -244,12 +244,14 @@ export async function baixarLeiteDiario(fazenda) {
 
 // Planejamento anual (scripts 108 a 110): plano, histórico, executado e os números do rebanho.
 // Só o financeiro recebe (os outros: {financeiro: false}).
+// + quem recebe o aviso semanal no WhatsApp (script 115; se falhar, o resto vale igual).
 export async function baixarPlanejamento(fazenda) {
-  const [plano, rebanho] = await Promise.all([
+  const [plano, rebanho, avisos] = await Promise.all([
     chamar("planejamento_app", { p_fazenda_id: fazenda }),
     chamar("planejamento_rebanho_app", { p_fazenda_id: fazenda }),
+    chamar("avisos_app", { p_fazenda_id: fazenda }).catch(() => null),
   ]);
-  const dados = { plano, rebanho };
+  const dados = { plano, rebanho, avisos };
   await guardar(fazenda, "planejamento", dados);
   return dados;
 }
