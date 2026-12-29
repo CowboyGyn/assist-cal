@@ -109,6 +109,7 @@ function desenhar(problema) {
     $("btnEquipeConvidar").hidden = true;
     $("equipeConvites").innerHTML = "";
     $("equipeAnteriores").innerHTML = "";
+    $("equipeAlteracoes").innerHTML = "";
     return;
   }
   const gere = dados.pode_tudo || dados.pode_funcionario;
@@ -145,16 +146,22 @@ function desenhar(problema) {
     ${esperando.length ? `<h3 class="secao">Convites esperando (${esperando.length})</h3>` + esperando.map((c) => `
       <div class="animal">
         <span>📨 <b>${escapar(c.celular)}</b> como ${escapar(PAPEIS[c.papel] || c.nome_papel)}${c.ate ? ` até ${dataBr(c.ate)}` : ""}</span>
-        <span class="animal-cat">Feito por ${escapar(c.convidado_por || "")} em ${dataBr(c.criado_em)}; vale até ${dataBr(c.vence_em)}.</span>
+        <span class="animal-cat">Feito por ${escapar(c.convidado_por || "")} em ${quando(c.criado_em)}; vale até ${dataBr(c.vence_em)}.</span>
         ${online && podePapel(c.papel) ? `<div class="san-botoes"><button type="button" class="link" data-convite-cancelar="${c.id}">Cancelar o convite</button></div>` : ""}
       </div>`).join("") : ""}
     ${outros.length ? `<details class="manejo"><summary>Convites dos últimos 90 dias (${outros.length})</summary>${outros.map((c) =>
-      `<p class="login-texto">${escapar(c.celular)} como ${escapar(PAPEIS[c.papel] || c.nome_papel)}: ${SITUACAO[c.situacao] || escapar(c.situacao)}${c.quem_respondeu ? ` por ${escapar(c.quem_respondeu)}` : ""}${c.respondido_em ? ` em ${dataBr(c.respondido_em)}` : ""}${c.motivo ? ` (${escapar(c.motivo)})` : ""}</p>`).join("")}</details>` : ""}`;
+      `<p class="login-texto">${escapar(c.celular)} como ${escapar(PAPEIS[c.papel] || c.nome_papel)}, convidado por ${escapar(c.convidado_por || "?")} em ${quando(c.criado_em)}: ${SITUACAO[c.situacao] || escapar(c.situacao)}${c.cancelado_por || c.quem_respondeu ? ` por ${escapar(c.cancelado_por || c.quem_respondeu)}` : ""}${c.respondido_em ? ` em ${quando(c.respondido_em)}` : c.situacao === "vencido" ? ` em ${dataBr(c.vence_em)}` : ""}${c.motivo ? ` (${escapar(c.motivo)})` : ""}</p>`).join("")}</details>` : ""}`;
+
+  const alt = dados.alteracoes || [];
+  const prazoTxt = (d) => (d ? dataBr(d) : "sem prazo");
+  $("equipeAlteracoes").innerHTML = !gere || !alt.length ? "" :
+    `<details class="manejo"><summary>Mudanças de prazo (${alt.length})</summary>${alt.map((a) =>
+      `<p class="login-texto"><b>${escapar(a.nome)}</b>, ${escapar(PAPEIS[a.papel] || a.nome_papel)}: de ${prazoTxt(a.antes)} para ${prazoTxt(a.depois)}, por ${escapar(a.quem || "?")} em ${quando(a.feita_em)}: ${escapar(a.motivo || "")}</p>`).join("")}</details>`;
 
   const ant = dados.anteriores || [];
   $("equipeAnteriores").innerHTML = !gere || !ant.length ? "" :
     `<details class="manejo"><summary>Já saíram (${ant.length})</summary>${ant.map((a) =>
-      `<p class="login-texto"><b>${escapar(a.nome)}</b>, ${escapar(PAPEIS[a.papel] || a.nome_papel)}: ${dataBr(a.desde)} a ${dataBr(a.ate)}${a.motivo ? `. ${escapar(a.motivo)}` : ""}${a.encerrado_por ? ` (por ${escapar(a.encerrado_por)})` : ""}</p>`).join("")}</details>`;
+      `<p class="login-texto"><b>${escapar(a.nome)}</b>, ${escapar(PAPEIS[a.papel] || a.nome_papel)}: ${dataBr(a.desde)} a ${dataBr(a.ate)}${a.liberado_por ? ` (convidado por ${escapar(a.liberado_por)})` : ""}. Encerrado${a.encerrado_por ? ` por ${escapar(a.encerrado_por)}` : " pelo sistema"}${a.encerrado_em ? ` em ${quando(a.encerrado_em)}` : ""}${a.motivo ? `: ${escapar(a.motivo)}` : ""}</p>`).join("")}</details>`;
 }
 
 function abrirConvite(sim) {

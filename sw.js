@@ -2,7 +2,7 @@
 // Ao alterar qualquer arquivo listado, aumente a VERSAO_APP (PRINCIPAL.MÉDIO.PEQUENO, js/versao.js):
 //   pequeno = correção/ajuste visual (1.0.0 → 1.0.1); médio = função nova (→ 1.1.0);
 //   principal = mudança grande (→ 2.0.0). Quando um sobe, os da direita voltam a zero.
-const VERSAO_APP = "1.8.0";
+const VERSAO_APP = "1.8.1";
 // O mesmo arquivo roda nos dois endereços (/ateg-cal/ e /assist-cal/). Os caches são do domínio,
 // divididos pelos dois: cada endereço usa o próprio prefixo e só apaga os próprios caches.
 const PREFIXO = self.location.pathname.startsWith("/ateg-cal/") ? "ateg-cal" : "assist-cal";

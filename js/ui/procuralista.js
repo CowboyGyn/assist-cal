@@ -18,6 +18,7 @@ export function combina(texto, busca) {
 
 let painel = null; // uma caixinha só, para todas as listas
 let listaAberta = null;
+let larguraAoAbrir = 0; // o teclado do celular muda só a ALTURA da tela: isso não fecha a caixinha
 
 function porBotao(sel) {
   if (sel.dataset.procura || sel.multiple || sel.hasAttribute("data-sem-procura")) return;
@@ -133,6 +134,7 @@ function abrir(sel) {
   painel.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - largura - 8)) + window.scrollX}px`;
   painel.style.top = `${r.bottom + window.scrollY + 4}px`;
   painel.hidden = false;
+  larguraAoAbrir = window.innerWidth;
   const texto = painel.querySelector(".procura-texto");
   texto.value = "";
   mostrarOpcoes("");
@@ -154,6 +156,12 @@ export function ligarProcuraLista() {
     }
     if (painel && !painel.hidden && !painel.contains(e.target)) fechar(false);
   });
-  window.addEventListener("resize", () => fechar(false));
+  // Android: ao pôr o cursor na caixinha o teclado sobe e a tela fica mais baixa (resize).
+  // Antes isso fechava a caixinha na hora. Agora só fecha se a LARGURA mudou (girou o celular).
+  window.addEventListener("resize", () => {
+    if (!painel || painel.hidden) return;
+    if (window.innerWidth !== larguraAoAbrir) return fechar(false);
+    painel.scrollIntoView({ block: "nearest" });
+  });
   window.addEventListener("hashchange", () => fechar(false));
 }
