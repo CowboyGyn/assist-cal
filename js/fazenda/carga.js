@@ -104,7 +104,9 @@ export async function baixarCadastros(fazenda) {
   const eu = sessao()?.usuario.id;
   const [fazendas, papeis, perfil, uso] = await Promise.all([
     consultar("fazendas", { select: "latitude,longitude,precisao_m", id: `eq.${fazenda}` }),
-    consultar("membros_fazenda", { select: "papel", fazenda_id: `eq.${fazenda}`, perfil_id: `eq.${eu}`, data_fim: "is.null" }),
+    // papéis ainda valendo (com o prazo do acesso, script 131)
+    consultar("membros_fazenda", { select: "papel", fazenda_id: `eq.${fazenda}`, perfil_id: `eq.${eu}`, data_fim: "is.null",
+      or: `(acesso_ate.is.null,acesso_ate.gte.${new Date().toLocaleDateString("sv-SE")})` }),
     consultar("perfis", { select: "administrador_sistema", id: `eq.${eu}` }),
     // teste grátis / assinatura / só consulta (script 99). Falhou = null (sem aviso; o banco trava de qualquer jeito)
     chamar("situacao_uso", { p_fazenda_id: fazenda }).catch(() => null),

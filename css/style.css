@@ -1230,3 +1230,28 @@ main:has(#tela-fazenda:not([hidden]) #fazendaPainel.pc:not([hidden])) { max-widt
 .rateio-divisoes .aviso { margin: .2rem 0; }
 .rateio-item .marcar { display: flex; align-items: center; gap: 8px; justify-content: flex-start; }
 .rateio-item .marcar input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; flex: none; }
+
+/* Equipe da fazenda (script 131) */
+.convites-recebidos {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--verde-vivo);
+  border-radius: 10px;
+}
+.equipe-papel {
+  display: grid;
+  gap: 4px;
+  padding: 6px 0 6px 10px;
+  border-left: 3px solid var(--borda);
+  margin-top: 6px;
+}
+.convite-recebido .san-botoes {
+  align-items: center;
+}
+.convite-recebido .san-botoes .primario {
+  width: auto;
+  min-height: 0;
+  padding: 6px 18px;
+}

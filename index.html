@@ -1125,6 +1125,7 @@
           </div>
           <p id="fazendaErro" class="aviso atencao" hidden></p>
           <h2 class="secao">Fazenda</h2>
+          <div id="fazendaConvites" class="convites-recebidos" hidden></div>
           <div id="fazendaLista" class="lista-fazendas"></div>
           <p id="fazendaEscolhida" class="fazenda-escolhida"></p>
           <button type="button" id="btnNovaFazenda" class="secundario">➕ Criar uma fazenda nova</button>
@@ -2703,6 +2704,42 @@
             <button type="button" id="btnRelSqlBaixar" class="link" hidden>⬇️ Baixar planilha (Excel)</button>
           </details>
           </div>
+        </div>
+        <div id="fazendaEquipe" class="cartao" hidden>
+          <strong>👥 Equipe da fazenda</strong>
+          <p class="login-texto">Quem participa desta fazenda e o papel de cada um. O <b>dono</b> convida e tira qualquer pessoa; o <b>gerente</b>, só funcionários. A pessoa convidada aceita no app, entrando com o celular do convite. Precisa de internet para convidar ou mudar.</p>
+          <details class="manejo">
+            <summary>O que cada papel faz</summary>
+            <p class="login-texto"><b>Dono</b>: vê e lança tudo, aprova o financeiro e cuida da equipe.<br>
+            <b>Gerente</b>: vê e lança tudo, aprova o financeiro e convida ou tira funcionários.<br>
+            <b>Funcionário</b>: lança no rebanho, leite, pastos e despesas sem nota (entram pendentes); vê as despesas pendentes, não vê saldos nem resultados.<br>
+            <b>Técnico zootécnico</b>: rebanho, leite, pastos e dietas; não vê o financeiro.<br>
+            <b>Técnico financeiro/gerencial</b>: vê e aprova o financeiro, planejamento e resultados; não lança no rebanho.<br>
+            Uma pessoa pode ter mais de um papel.</p>
+          </details>
+          <p id="equipeSituacao" class="login-texto"></p>
+          <div id="equipeLista" class="rebanho-lista"></div>
+          <button type="button" id="btnEquipeConvidar" class="secundario" hidden>➕ Convidar uma pessoa</button>
+          <form id="formConvite" class="pastos-form" novalidate hidden>
+            <strong>Convidar uma pessoa</strong>
+            <label class="campo">
+              <span>Celular da pessoa (com DDD)</span>
+              <input name="celular" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="(62) 99999-0000">
+            </label>
+            <label class="campo">
+              <span>Papel</span>
+              <select name="papel"></select>
+            </label>
+            <label class="campo" data-convite-ate>
+              <span>Acesso até (opcional; vazio = sem prazo)</span>
+              <input name="ate" type="date">
+            </label>
+            <p class="login-texto">A pessoa aceita no app Minha Fazenda, entrando com este celular (quem ainda não tem conta cria a conta com ele). O convite vale 30 dias.</p>
+            <button type="submit" class="primario">Convidar</button>
+            <button type="button" id="btnConviteCancelar" class="link">Cancelar</button>
+          </form>
+          <div id="equipeConvites"></div>
+          <div id="equipeAnteriores"></div>
         </div>
         <div id="fazendaConta" class="cartao">
           <form id="formFazendaSenha" class="cartao senha-nova" novalidate hidden>

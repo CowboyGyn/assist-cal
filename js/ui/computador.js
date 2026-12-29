@@ -22,7 +22,7 @@ export const SECOES = [
     cartoes: ["fazendaDespesas", "formDespesa", "fazendaGastos", "fazendaConciliacao", "fazendaPagamentos", "fazendaGerencial", "fazendaFinAnalise", "fazendaFluxo", "fazendaInventario", "fazendaCentros", "fazendaContas", "fazendaBens", "fazendaEstoque", "fazendaSafra", "fazendaFamilia"] },
   { id: "planejamento", nome: "📅 Planejamento", cartoes: ["fazendaPlanejar", "fazendaPlanoExec"] },
   { id: "relatorios", nome: "📑 Relatórios", cartoes: ["fazendaRelatorios"] },
-  { id: "conta", nome: "⚙️ Minha conta", cartoes: ["fazendaConta"] },
+  { id: "conta", nome: "⚙️ Minha conta", cartoes: ["fazendaEquipe", "fazendaConta"] },
 ];
 
 const painel = $("fazendaPainel");

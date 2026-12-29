@@ -26,6 +26,7 @@ import { ligarAnaliseRecria, desenharAnaliseRecria, esconderAnaliseRecria } from
 import { ligarAnaliseFinanceira, desenharAnaliseFinanceira, esconderAnaliseFinanceira } from "./financeanalise.js";
 import { ligarAnalisePastos, desenharAnalisePastos, esconderAnalisePastos } from "./pastosanalise.js";
 import { ligarCentros, desenharCentros } from "./centros.js";
+import { ligarEquipe, mostrarEquipe, buscarConvites } from "./equipe.js";
 import { ligarContas, desenharContas } from "./contas.js";
 import { ligarBens, desenharBens } from "./bens.js";
 import { ligarEstoque, desenharEstoque } from "./estoque.js";
@@ -178,6 +179,7 @@ function mostrarFazendas(perfil) {
   const atual = lista.find((f) => f.id === escolhida);
   $("fazendaEscolhida").textContent = atual ? `🏠 ${atual.nome}${atual.dono ? ` · ${atual.dono}` : ""}` : "Escolha a fazenda acima.";
   carregarRebanho(atual?.id);
+  mostrarEquipe(atual?.id ?? null);
   $("fazendaAtualizado").textContent = perfil.em
     ? `Lista atualizada em ${new Date(perfil.em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`
     : "";
@@ -208,6 +210,7 @@ async function atualizarPerfil() {
     $("fazendaNome").textContent = perfil.nome;
     $("fazendaErro").hidden = true;
     mostrarFazendas(perfil);
+    buscarConvites(); // 📨 convites para esta pessoa (script 131)
   } catch (erro) {
     if (erro instanceof ErroFazenda && erro.sessaoVencida && !sessao()) {
       mostrar(); // venceu de vez: volta para o login
@@ -2225,6 +2228,7 @@ ligarAnimalNovo({
   },
 });
 
+ligarEquipe({ depoisDeMudar: () => atualizarPerfil() });
 ligarCentros({
   fazenda: () => fazendaDoRebanho,
   depoisDeMudar: async () => {
