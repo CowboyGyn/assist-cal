@@ -22,6 +22,10 @@ export const APP_URL = "https://assistcal.com.br/";
 // leva os dados (js/migrar.js): cada endereço tem o próprio armazenamento.
 export const ENDERECO_ANTIGO = (globalThis.location?.hostname ?? "") === "cowboygyn.github.io";
 
+// Último dia dos endereços antigos (aaaa-mm-dd). Depois dele, abrir um endereço antigo leva direto ao
+// novo, com os dados (js/migrar.js). O aviso de mudança mostra esta data.
+export const DATA_DESLIGAR_ANTIGO = "2027-01-31";
+
 // Prefixo da versão enviada à aba Uso: separa os endereços.
 const CAMINHO = globalThis.location?.pathname ?? "";
 export const PREFIXO_VERSAO = CAMINHO.startsWith("/ateg-cal/") ? "ateg-cal"

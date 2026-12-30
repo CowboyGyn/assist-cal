@@ -2,12 +2,12 @@
 // Cada módulo cuida do seu formulário e resultado.
 // antes de tudo: dados que vieram do endereço antigo (os módulos leem o armazenamento ao carregar)
 import { trouxeDados } from "./migrar-receber.js";
-import { montarPacote, CHAVE_LEVOU } from "./migrar.js";
+import { montarPacote, CHAVE_LEVOU, passouDoPrazo, dataBr } from "./migrar.js";
 import { $ } from "./ui/comum.js";
 import { ligarTema } from "./tema.js";
 import { ligarVerSenha } from "./ui/versenha.js";
 import { ligarProcuraLista } from "./ui/procuralista.js";
-import { TERMOS_VERSAO, APP_URL, ENDERECO_ANTIGO } from "./config.js";
+import { TERMOS_VERSAO, APP_URL, ENDERECO_ANTIGO, DATA_DESLIGAR_ANTIGO } from "./config.js";
 import {
   iniciarLogin,
   precisaLogin,
@@ -142,6 +142,22 @@ function levouDados() {
     return false;
   }
 }
+
+// Endereço antigo depois do último dia: vai direto ao novo, levando os dados. Sem internet, fica
+// (o endereço novo não abriria) e tenta na próxima abertura.
+if (ENDERECO_ANTIGO && navigator.onLine
+  && passouDoPrazo(new Date().toLocaleDateString("sv-SE"), DATA_DESLIGAR_ANTIGO)) {
+  let destino = APP_URL;
+  try {
+    destino = APP_URL + montarPacote(localStorage);
+    localStorage.setItem(CHAVE_LEVOU, new Date().toISOString());
+  } catch {
+    // sem armazenamento: vai sem os dados (entra de novo com celular e senha)
+  }
+  location.replace(destino);
+}
+
+for (const el of document.querySelectorAll("[data-data-desligar]")) el.textContent = dataBr(DATA_DESLIGAR_ANTIGO);
 
 $("btnNovoEndereco").href = APP_URL;
 $("btnNovoEndereco").addEventListener("click", () => {

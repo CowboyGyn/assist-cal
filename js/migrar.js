@@ -96,3 +96,14 @@ export function receberDados() {
   history.replaceState(null, "", location.pathname + location.search + "#/");
   return gravados;
 }
+
+// Endereço antigo depois do último dia: vai direto ao novo. hoje e ultimoDia em aaaa-mm-dd.
+export function passouDoPrazo(hoje, ultimoDia) {
+  return !!ultimoDia && hoje > ultimoDia;
+}
+
+// 2027-01-31 → 31/01/2027
+export function dataBr(iso) {
+  const [a, m, d] = String(iso).split("-");
+  return d && m && a ? `${d}/${m}/${a}` : "";
+}

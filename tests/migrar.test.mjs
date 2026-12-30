@@ -1,7 +1,7 @@
 // Mudança de endereço: o pacote do link leva os dados da calculadora e o endereço novo grava.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { codificar, decodificar, montarPacote, lerPacote, gravarPacote, PREFIXO_LINK, CHAVE_LEVOU } from "../js/migrar.js";
+import { codificar, decodificar, montarPacote, lerPacote, gravarPacote, PREFIXO_LINK, CHAVE_LEVOU, passouDoPrazo, dataBr } from "../js/migrar.js";
 
 // armazenamento de mentira, igual ao localStorage
 function armazem(inicial = {}) {
@@ -64,4 +64,13 @@ test("o endereço novo não apaga o que já tem", () => {
   const n = gravarPacote(novo, { "ateg-cal:sessao": "velha", "ateg-cal:silagem": "s" });
   assert.equal(n, 1);
   assert.deepEqual(novo.tudo(), { "ateg-cal:sessao": "nova", "ateg-cal:silagem": "s" });
+});
+
+test("endereço antigo: vai para o novo só DEPOIS do último dia", () => {
+  assert.equal(passouDoPrazo("2027-01-30", "2027-01-31"), false);
+  assert.equal(passouDoPrazo("2027-01-31", "2027-01-31"), false);
+  assert.equal(passouDoPrazo("2027-02-01", "2027-01-31"), true);
+  assert.equal(passouDoPrazo("2027-02-01", ""), false);
+  assert.equal(dataBr("2027-01-31"), "31/01/2027");
+  assert.equal(dataBr(""), "");
 });
