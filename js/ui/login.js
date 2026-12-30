@@ -187,12 +187,43 @@ function mostrarErro(erro, msg) {
   erro.hidden = false;
 }
 
+// Aviso logo embaixo do campo errado (não no fim do formulário). Some sozinho quando a pessoa
+// mexe no campo: antes o aviso velho ficava na tela depois de corrigido e confundia.
+function avisoNoCampo(campo, msg) {
+  tirarAvisos(campo.form);
+  const p = document.createElement("p");
+  p.className = "erro aviso-login";
+  p.setAttribute("role", "alert");
+  p.textContent = `⚠️ ${msg}`;
+  // UF e município ficam lado a lado: o aviso vai embaixo dos dois
+  (campo.closest(".grade") || campo.closest("label") || campo).after(p);
+  campo.classList.add("falta");
+  campo.focus();
+}
+
+function tirarAvisos(form) {
+  form.querySelectorAll(".aviso-login").forEach((x) => x.remove());
+  form.querySelectorAll(".falta").forEach((x) => x.classList.remove("falta"));
+}
+
+// Mexeu em qualquer campo: os avisos deste formulário já não valem.
+for (const form of document.querySelectorAll("#tela-login form")) {
+  const limpar = () => {
+    tirarAvisos(form);
+    const erro = form.querySelector(".erro:not(.aviso-login)");
+    if (erro) erro.hidden = true;
+  };
+  form.addEventListener("input", limpar);
+  form.addEventListener("change", limpar);
+}
+
 function mostrarBloco(qual) {
   $("blocoEntrar").hidden = qual !== "entrar";
   $("blocoCadastro").hidden = qual !== "cadastro";
   $("blocoEsqueci").hidden = qual !== "esqueci";
   $("blocoNovaSenha").hidden = qual !== "novaSenha";
   for (const erro of document.querySelectorAll("#tela-login .erro")) erro.hidden = true;
+  for (const form of document.querySelectorAll("#tela-login form")) tirarAvisos(form);
   window.scrollTo(0, 0);
 }
 
@@ -313,17 +344,15 @@ export function iniciarLogin(aoEntrar) {
       acao: "cadastro",
       nome: f.nome.value.trim(),
       celular: f.celular.value.trim(),
-      email: f.email.value.trim(),
+      email: f.email.value.replace(/\s+/g, ""), // espaço que o teclado põe no meio não vale
       municipio: f.municipio.value,
       uf: f.uf.value,
       funcao: f.funcao.value,
       senha: f.senha.value,
       termos: TERMOS_VERSAO,
     };
-    const falha = (msg, campo) => {
-      mostrarErro(erro, msg);
-      f[campo].focus();
-    };
+    const falha = (msg, campo) => avisoNoCampo(f[campo], msg);
+    tirarAvisos(formCadastro);
     if (dados.nome.split(" ").filter(Boolean).length < 2) return falha("Informe o nome completo.", "nome");
     if (!celularCompleto(dados.celular)) return falha("Informe o celular completo, com DDD e o 9 na frente: (62) 9 0000-0000.", "celular");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) return falha("Informe um e-mail válido.", "email");

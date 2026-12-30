@@ -156,9 +156,9 @@ $("btnNovoEndereco").addEventListener("click", () => {
   setTimeout(() => mostrarMudanca("tela-inicio"), 500);
 });
 
-// Só no endereço antigo, na tela inicial e no login (quem chega pelo link antigo também vê).
+// Só no endereço antigo, na tela inicial, no login e no Minha Fazenda (quem chega pelo link antigo também vê).
 function mostrarMudanca(tela) {
-  $("avisoMudanca").hidden = !ENDERECO_ANTIGO || !["tela-inicio", "tela-login"].includes(tela);
+  $("avisoMudanca").hidden = !ENDERECO_ANTIGO || !["tela-inicio", "tela-login", "tela-fazenda"].includes(tela);
   const feito = levouDados();
   $("mudancaPendente").hidden = feito;
   $("mudancaFeita").hidden = !feito;

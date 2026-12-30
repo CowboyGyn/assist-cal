@@ -4,7 +4,7 @@
 import { APP_URL } from "../config.js";
 import { $, avisarUso } from "./comum.js";
 
-const CARTOES = ["instalar-android.png", "instalar-iphone.png"];
+const CARTOES = ["instalar-android.png", "instalar-iphone.png", "instalar-computador.png"];
 
 const TEXTO = `Olá! Conheça o Assist Cal, calculadora zootécnica para leite e corte que funciona no celular, até sem internet.
 
@@ -13,7 +13,8 @@ Acesse: ${APP_URL}`;
 const TEXTO_COM_LINKS = `${TEXTO}
 
 Como instalar no Android: ${APP_URL}convite/${CARTOES[0]}
-Como instalar no iPhone: ${APP_URL}convite/${CARTOES[1]}`;
+Como instalar no iPhone: ${APP_URL}convite/${CARTOES[1]}
+Como instalar no computador: ${APP_URL}convite/${CARTOES[2]}`;
 
 // As imagens são lidas antes do toque: o Safari só libera o compartilhar logo depois do toque.
 let arquivos = null;
